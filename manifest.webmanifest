@@ -1,0 +1,17 @@
+{
+  "name": "벼 엽색 측정",
+  "short_name": "엽색측정",
+  "description": "벼 잎 사진에서 평균 색과 DGCI를 계산하고 기준 잎과 비교합니다.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f8f4",
+  "theme_color": "#2f6b35",
+  "lang": "ko",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
