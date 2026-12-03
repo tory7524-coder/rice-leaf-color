@@ -1,7 +1,7 @@
 {
   "name": "벼 엽색 측정",
   "short_name": "엽색측정",
-  "description": "벼 잎 사진에서 평균 색과 DGCI를 계산하고 기준 잎과 비교합니다.",
+  "description": "벼 잎색(DGCI) 측정과 이삭 립수 세기를 하는 조사 도구입니다.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

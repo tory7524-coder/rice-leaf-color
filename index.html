@@ -100,6 +100,23 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
 .delta { font-weight: 700; font-size: 1.05rem; }
 .delta.darker { color: var(--accent); }
 .delta.lighter { color: var(--warn); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tabs button { border: 0; border-radius: 0; padding: 12px 6px; font-weight: 500; background: var(--surface); }
+.tabs button + button { border-left: 1px solid var(--line); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
+.tabpane { display: grid; gap: 18px; }
+.gstage { overflow: auto; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); max-height: 75vh; -webkit-overflow-scrolling: touch; }
+canvas#gview { display: block; width: 100%; max-width: none; height: auto; touch-action: manipulation; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 9px 14px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+.slider { display: grid; gap: 4px; }
+.slider label { font-size: 0.9rem; }
+.slider input { width: 100%; accent-color: var(--accent); }
+.slider .ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+button:disabled { opacity: 0.45; cursor: default; }
 @media (prefers-reduced-motion: no-preference) { .pin { transition: left 0.25s ease; } }
 </style>
 </head>
@@ -107,9 +124,16 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
 
 <main>
   <header style="display:grid;gap:6px">
-    <h1>벼 엽색 측정</h1>
-    <p class="lede">벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.</p>
+    <h1>벼 엽색·립수 측정</h1>
+    <p class="lede" id="lede">벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.</p>
   </header>
+
+  <div class="tabs" role="tablist" aria-label="측정 종류">
+    <button type="button" role="tab" id="t-leaf" aria-selected="true" aria-controls="tab-leaf">잎색 (DGCI)</button>
+    <button type="button" role="tab" id="t-grain" aria-selected="false" aria-controls="tab-grain">립수 세기</button>
+  </div>
+
+  <section id="tab-leaf" class="tabpane">
 
   <div class="row">
     <label class="filebtn primary" for="photo">사진 찍기·고르기
@@ -196,6 +220,92 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
       <li>이 값은 SPAD나 IRRI 엽색판(LCC) 단계와 바로 같지 않아요. 같은 포장에서 SPAD나 엽색판 측정값과 함께 기록해 두면 둘의 관계를 직접 맞춰 볼 수 있어요.</li>
     </ul>
   </details>
+  </section>
+
+  <section id="tab-grain" class="tabpane" hidden>
+    <div class="row">
+      <label class="filebtn primary" for="gphoto">이삭 사진 찍기·고르기
+        <input id="gphoto" type="file" accept="image/*" capture="environment">
+      </label>
+      <button id="gsaveimg" type="button" disabled>점 찍힌 사진 저장</button>
+    </div>
+    <p class="hint" id="gstatus">파란 바탕 위에 이삭을 펼쳐서 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
+
+    <div class="gstage" id="gstage">
+      <canvas id="gview" width="900" height="600" aria-label="립수를 세는 이삭 사진"></canvas>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="확대">
+        <button type="button" data-zoom="1" aria-pressed="true">1×</button>
+        <button type="button" data-zoom="2" aria-pressed="false">2×</button>
+        <button type="button" data-zoom="3" aria-pressed="false">3×</button>
+      </div>
+      <button id="gundo" type="button" disabled>되돌리기</button>
+      <label class="check"><input type="checkbox" id="gmask"> 낟알로 본 부분 보기</label>
+    </div>
+    <p class="hint" id="gtaphint">빠진 낟알은 그 자리를 탭하면 더해지고(노란 테두리 점), 잘못 찍힌 점을 탭하면 빠져요. 확대한 뒤 밀어서 옮겨 가며 고치면 쉬워요.</p>
+
+    <section class="card" aria-live="polite">
+      <div>
+        <div class="biglabel">총 립수</div>
+        <div class="big" id="gcount">–</div>
+      </div>
+      <p class="hint" id="gdetail">자동 – · 더함 0 · 뺌 0</p>
+      <div class="slider">
+        <label for="gsens">낟알 나누기 정도 <span id="gsensval">기본</span></label>
+        <input type="range" id="gsens" min="-3" max="3" step="1" value="0">
+        <div class="ends"><span>적게 셈</span><span>많이 셈</span></div>
+      </div>
+      <p class="hint">나누기 정도를 바꾸면 자동으로 다시 세고, 탭으로 고친 내용은 초기화돼요.</p>
+    </section>
+
+    <section class="card">
+      <h2>1차 지경별 립수</h2>
+      <div class="seg" role="group" aria-label="지경 나누는 방식">
+        <button type="button" data-bmode="auto" aria-pressed="true">자동 나누기</button>
+        <button type="button" data-bmode="manual" aria-pressed="false">직접 그리기</button>
+      </div>
+      <div id="gmanual" hidden>
+        <p class="hint">지경마다 주축과 만나는 곳에서 지경 끝 쪽으로 2~4번 탭해 선을 긋고 "이 지경 저장"을 누르세요. 낟알은 가장 가까운 선의 지경으로 들어가요.</p>
+        <div class="seg" role="group" aria-label="탭 동작">
+          <button type="button" data-tap="line" aria-pressed="true">탭: 지경 선 긋기</button>
+          <button type="button" data-tap="grain" aria-pressed="false">탭: 낟알 고치기</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="glinesave" class="primary" type="button">이 지경 저장</button>
+          <button id="glinecancel" type="button">긋던 선 취소</button>
+          <button id="glinepop" type="button">마지막 지경 지우기</button>
+        </div>
+      </div>
+      <p class="hint" id="gbranchnote">아래(이삭목 쪽) 지경부터 1번이에요.</p>
+      <div class="log" id="gbranches"></div>
+    </section>
+
+    <section class="card">
+      <h2>립수 기록</h2>
+      <div class="row">
+        <input type="text" id="glabel" placeholder="이름 (예: 1번 계통 이삭 1)" maxlength="40">
+        <button id="gsave" class="primary" type="button">기록 저장</button>
+      </div>
+      <div class="log" id="glog"></div>
+      <div class="row">
+        <button id="gcopy" type="button">CSV로 복사</button>
+        <button id="gclearlog" type="button">기록 모두 지우기</button>
+      </div>
+      <p class="hint" id="glogmsg">기록은 이 기기에만 저장돼요.</p>
+    </section>
+
+    <details>
+      <summary>촬영 요령과 정확도</summary>
+      <ul>
+        <li>파란 바탕 위에 지경을 펼쳐서, 낟알끼리 되도록 겹치지 않게 놓고 바로 위에서 찍으세요. 사진에서 가려진 낟알은 셀 수 없어요.</li>
+        <li>촬영대 사진 2장을 손으로 센 값과 비교하면 자동 값은 +7%와 −7% 차이가 났어요(209개 → 224개, 171개 → 159개). 조명이 고르지 않고 낟알이 포개진 폰 사진 1장은 실제 168개에 자동 113개로 크게 모자랐어요. 정확한 값이 필요하면 확대해서 탭으로 고친 뒤 저장하세요.</li>
+        <li>스케일 종이, 테이프, 빛 받은 주축 줄기 위의 점은 자동으로 빼요. 그래도 남은 점은 탭해서 빼면 돼요.</li>
+        <li>지경 자동 나누기는 주축에서 낟알이 없는 줄기 부분을 끊어서 나눠요. 서로 포개진 지경은 하나로 묶일 수 있으니, 그럴 땐 "직접 그리기"로 지경 선을 그으세요.</li>
+        <li>2차 지경은 1차 지경에 합쳐서 세요.</li>
+      </ul>
+    </details>
+  </section>
 </main>
 
 <script>
@@ -511,6 +621,666 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
   document.getElementById('modehint').textContent = hints.auto;
   setImage(drawExample, 800, 560, true);
   drawLog();
+})();
+</script>
+<script>
+// Grain counter core: works on an RGBA (or RGB with stride) pixel array at working size.
+// Steps: blue board -> grain mask (R-B) -> clean -> LoG of grain-ness -> local maxima = grain centres.
+function grainPrep(data, W, H, stride, opt) {
+  opt = Object.assign({ blueMode: 'hue', thr: -15, open: Math.max(1, Math.round(2 * Math.max(W, H) / 1800)) }, opt || {});
+  const N = W * H, st = stride || 4;
+  const R = new Float32Array(N), Gd = new Float32Array(N), Bd = new Float32Array(N);
+  for (let i = 0, j = 0; i < N; i++, j += st) { R[i] = data[j]; Gd[i] = data[j + 1]; Bd[i] = data[j + 2]; }
+
+  // integral-image box count of a 0/1 mask within radius rad (square window)
+  function boxCount(m, rad) {
+    const I = new Uint32Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) {
+      let row = 0;
+      for (let x = 0; x < W; x++) { row += m[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; }
+    }
+    const out = new Uint32Array(N);
+    for (let y = 0; y < H; y++) {
+      const y0 = Math.max(0, y - rad), y1 = Math.min(H, y + rad + 1);
+      for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - rad), x1 = Math.min(W, x + rad + 1);
+        out[y * W + x] = I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0];
+      }
+    }
+    return out;
+  }
+  function dilate(m, rad) { const c = boxCount(m, rad), o = new Uint8Array(N); for (let i = 0; i < N; i++) o[i] = c[i] > 0; return o; }
+  function erode(m, rad) {
+    const c = boxCount(m, rad), o = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const w = (Math.min(W, x + rad + 1) - Math.max(0, x - rad)) * (Math.min(H, y + rad + 1) - Math.max(0, y - rad));
+      o[y * W + x] = c[y * W + x] === w;
+    }
+    return o;
+  }
+
+  // 1. blue board, closed to swallow thin branches, then everything not reachable from the border
+  const blue = new Uint8Array(N); let nb = 0;
+  for (let i = 0; i < N; i++) {
+    blue[i] = opt.blueMode === 'hue' ? (Bd[i] - R[i]) > 22 && Bd[i] > Gd[i] + 6 : (Bd[i] - R[i]) > 60;
+    nb += blue[i];
+  }
+  let board;
+  if (nb / N > 0.15) {
+    const rad = Math.max(2, Math.round(Math.max(W, H) / 300));
+    const closed = erode(dilate(blue, rad), rad);
+    const seen = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0;
+    const push = i => { if (!seen[i] && !closed[i]) { seen[i] = 1; q[qt++] = i; } };
+    for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+    for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+    while (qh < qt) {
+      const i = q[qh++], x = i % W;
+      if (x > 0) push(i - 1); if (x < W - 1) push(i + 1); if (i >= W) push(i - W); if (i < N - W) push(i + W);
+    }
+    board = new Uint8Array(N); for (let i = 0; i < N; i++) board[i] = !seen[i];
+  } else { board = new Uint8Array(N).fill(1); }
+
+  // 2. grain pixels: warmer than blue (R-B) and not dark, inside the board; open 3x3
+  let g = new Uint8Array(N);
+  for (let i = 0; i < N; i++) g[i] = (R[i] - Bd[i]) > opt.thr && R[i] > 90 && board[i];
+  g = dilate(erode(g, opt.open), opt.open);
+
+  // 3. drop specks (scaled to working size)
+  const minA = Math.round(50 * (W * H) / (1800 * 1800));
+  const lab = new Int32Array(N), q = new Int32Array(N);
+  let nl = 0; const keep = [0];
+  for (let s = 0; s < N; s++) {
+    if (!g[s] || lab[s]) continue;
+    nl++; let qh = 0, qt = 0; q[qt++] = s; lab[s] = nl;
+    while (qh < qt) {
+      const i = q[qh++], x = i % W;
+      const nbs = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W];
+      for (const j of nbs) if (j >= 0 && j < N && g[j] && !lab[j]) { lab[j] = nl; q[qt++] = j; }
+    }
+    keep.push(qt >= minA);
+  }
+  let area = 0;
+  for (let i = 0; i < N; i++) { g[i] = g[i] && keep[lab[i]] ? 1 : 0; area += g[i]; }
+
+  // 4. Laplacian of Gaussian of grain-ness (separable: Gxx*G + G*Gyy), sigma scaled to working size
+  const sigma = 4.5 * Math.max(W, H) / 1800;
+  const kr = Math.ceil(sigma * 4), k0 = [], k2 = [];
+  let ks = 0;
+  for (let k = -kr; k <= kr; k++) { const v = Math.exp(-k * k / (2 * sigma * sigma)); k0.push(v); ks += v; }
+  for (let k = -kr; k <= kr; k++) { const i = k + kr; k0[i] /= ks; k2.push(k0[i] * (k * k / (sigma ** 4) - 1 / (sigma * sigma))); }
+  // make the second-derivative kernel sum to zero, as a flat region must give zero
+  let m2 = 0; for (const v of k2) m2 += v; for (let i = 0; i < k2.length; i++) k2[i] -= m2 * k0[i];
+  const f = new Float32Array(N);
+  for (let i = 0; i < N; i++) f[i] = g[i] ? Math.max(0, R[i] - Bd[i] + 15) : 0;
+  const refl = (v, n) => v < 0 ? -v - 1 : (v >= n ? 2 * n - v - 1 : v);
+  function rows(src, ker) {
+    const o = new Float32Array(N);
+    for (let y = 0; y < H; y++) { const b = y * W;
+      for (let x = 0; x < W; x++) { let s = 0; for (let k = -kr; k <= kr; k++) s += src[b + refl(x + k, W)] * ker[k + kr]; o[b + x] = s; } }
+    return o;
+  }
+  function cols(src, ker) {
+    const o = new Float32Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0; for (let k = -kr; k <= kr; k++) s += src[refl(y + k, H) * W + x] * ker[k + kr]; o[y * W + x] = s; }
+    return o;
+  }
+  const a = cols(rows(f, k2), k0), c = cols(rows(f, k0), k2);
+  const L = new Float32Array(N); let Lmax = 0;
+  for (let i = 0; i < N; i++) { const v = -(a[i] + c[i]); L[i] = v; if (g[i] && v > Lmax) Lmax = v; }
+  return { W, H, mask: g, L, Lmax, area, board, blue, R, Gd, Bd };
+}
+
+// Local maxima of L inside the mask: a point is a grain centre if it is the largest value
+// in its (2r+1)x(2r+1) window (same rule as skimage peak_local_max), strongest first.
+function grainPeaks(P, md) {
+  const { W, H, mask, L, Lmax } = P, N = W * H, thr = 0.1 * Lmax;
+  const r = Math.max(1, Math.round(md));
+  const Lm = new Float32Array(N);
+  for (let i = 0; i < N; i++) Lm[i] = mask[i] ? L[i] : -Infinity;
+  const t = new Float32Array(N), M = new Float32Array(N);
+  for (let y = 0; y < H; y++) { const b = y * W;
+    for (let x = 0; x < W; x++) { let m = -Infinity; const x0 = Math.max(0, x - r), x1 = Math.min(W - 1, x + r);
+      for (let xx = x0; xx <= x1; xx++) if (Lm[b + xx] > m) m = Lm[b + xx]; t[b + x] = m; } }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) { let m = -Infinity; const y0 = Math.max(0, y - r), y1 = Math.min(H - 1, y + r);
+      for (let yy = y0; yy <= y1; yy++) if (t[yy * W + x] > m) m = t[yy * W + x]; M[y * W + x] = m; }
+  const cand = [];
+  for (let y = r; y < H - r; y++) for (let x = r; x < W - r; x++) {
+    const i = y * W + x; if (mask[i] && Lm[i] > thr && Lm[i] === M[i]) cand.push(i);
+  }
+  cand.sort((a, b) => L[b] - L[a]);
+  const out = [];
+  for (const i of cand) {
+    const x = i % W, y = (i / W) | 0;
+    if (out.some(p => Math.abs(p.x - x) <= r && Math.abs(p.y - y) <= r)) continue;  // equal-height ties
+    out.push({ x, y });
+  }
+  return out;
+}
+
+
+// Split the panicle into primary branches.
+// plant = non-blue pixels on the board; the main axis is either traced by the user (axisPts)
+// or found as the shortest path through the plant from its lowest to its highest pixel.
+// Only the bare (thin) parts of the axis are cut, so each piece left is one primary branch.
+let PLANT_DROP = 20;
+function branchSplit(P, axisPts) {
+  const { W, H, board, blue, mask } = P, N = W * H, sc = Math.max(W, H) / 1800;
+  // plant = clearly less blue than the local background (keeps thin branches that blend with blue)
+  const bn = new Float32Array(N);
+  for (let i = 0; i < N; i++) bn[i] = P.Bd[i] - Math.max(P.R[i], P.Gd[i]);
+  const rad = Math.max(8, Math.round(25 * sc));
+  const I = new Float64Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let row = 0;
+    for (let x = 0; x < W; x++) { row += bn[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; } }
+  // stay a little inside the board so its shaded rim is not taken as plant
+  const boardIn = new Uint8Array(N);
+  { const e = Math.max(3, Math.round(12 * sc)), J = new Uint32Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += board[y * W + x] ? 0 : 1; J[(y + 1) * (W + 1) + x + 1] = J[y * (W + 1) + x + 1] + row; } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (x < e || y < e || x >= W - e || y >= H - e) continue;
+      const c = J[(y + e + 1) * (W + 1) + x + e + 1] - J[(y - e) * (W + 1) + x + e + 1] - J[(y + e + 1) * (W + 1) + x - e] + J[(y - e) * (W + 1) + x - e];
+      boardIn[y * W + x] = c === 0 ? 1 : 0; } }
+  let plant = new Uint8Array(N);
+  for (let y = 0; y < H; y++) { const y0 = Math.max(0, y - rad), y1 = Math.min(H, y + rad + 1);
+    for (let x = 0; x < W; x++) { const x0 = Math.max(0, x - rad), x1 = Math.min(W, x + rad + 1);
+      const mean = (I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      const i = y * W + x; plant[i] = boardIn[i] && bn[i] < mean - PLANT_DROP ? 1 : 0; } }
+  // bridge one- or two-pixel breaks in thin branches (small closing)
+  { const r = Math.max(1, Math.round(2 * sc));
+    const box = (m, rr) => { const I2 = new Uint32Array((W + 1) * (H + 1));
+      for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += m[y * W + x]; I2[(y + 1) * (W + 1) + x + 1] = I2[y * (W + 1) + x + 1] + row; } }
+      return (x, y) => { const x0 = Math.max(0, x - rr), x1 = Math.min(W, x + rr + 1), y0 = Math.max(0, y - rr), y1 = Math.min(H, y + rr + 1);
+        return [I2[y1 * (W + 1) + x1] - I2[y0 * (W + 1) + x1] - I2[y1 * (W + 1) + x0] + I2[y0 * (W + 1) + x0], (x1 - x0) * (y1 - y0)]; }; };
+    const f1 = box(plant, r), dil = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dil[y * W + x] = f1(x, y)[0] > 0;
+    const f2 = box(dil, r);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [c, w] = f2(x, y); plant[y * W + x] = c === w && board[y * W + x] ? 1 : 0; } }
+  const q = new Int32Array(N);
+  const nb8 = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1];
+  // chamfer distance to background (thickness)
+  const dt = new Float32Array(N);
+  for (let i = 0; i < N; i++) dt[i] = plant[i] ? 1e9 : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!dt[i]) continue;
+    let v = dt[i];
+    if (x > 0) v = Math.min(v, dt[i - 1] + 1); if (y > 0) v = Math.min(v, dt[i - W] + 1);
+    if (x > 0 && y > 0) v = Math.min(v, dt[i - W - 1] + 1.414); if (x < W - 1 && y > 0) v = Math.min(v, dt[i - W + 1] + 1.414);
+    if (x === 0 || y === 0 || x === W - 1) v = Math.min(v, 1);
+    dt[i] = v; }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; if (!dt[i]) continue;
+    let v = dt[i];
+    if (x < W - 1) v = Math.min(v, dt[i + 1] + 1); if (y < H - 1) v = Math.min(v, dt[i + W] + 1);
+    if (x < W - 1 && y < H - 1) v = Math.min(v, dt[i + W + 1] + 1.414); if (x > 0 && y < H - 1) v = Math.min(v, dt[i + W - 1] + 1.414);
+    dt[i] = v; }
+
+  // axis path as a list of points
+  let path = [];
+  if (axisPts && axisPts.length >= 2) {
+    for (let k = 1; k < axisPts.length; k++) {
+      const a = axisPts[k - 1], b = axisPts[k], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+      for (let t = 0; t <= n; t++) path.push({ x: Math.round(a.x + (b.x - a.x) * t / n), y: Math.round(a.y + (b.y - a.y) * t / n) });
+    }
+  } else {
+    // work inside the plant piece that holds the most grain pixels
+    const cl = new Int32Array(N); let nc = 0, bestC = 0, bestG = -1;
+    for (let s0 = 0; s0 < N; s0++) { if (!plant[s0] || cl[s0]) continue; nc++; let qh = 0, qt = 0, gp = 0; q[qt++] = s0; cl[s0] = nc;
+      while (qh < qt) { const i = q[qh++], x = i % W; if (mask[i]) gp++;
+        for (const d of nb8) { const j = i + d; if (j < 0 || j >= N || Math.abs(j % W - x) > 1) continue; if (plant[j] && !cl[j]) { cl[j] = nc; q[qt++] = j; } } }
+      if (gp > bestG) { bestG = gp; bestC = nc; } }
+    let lo = -1, hi = -1;
+    for (let i = N - 1; i >= 0; i--) if (cl[i] === bestC) { lo = i; break; }
+    for (let i = 0; i < N; i++) if (cl[i] === bestC) { hi = i; break; }
+    if (lo < 0) return null;
+    // Dijkstra-lite: BFS that prefers thin pixels is overkill; plain 8-BFS hugs the rachis well enough
+    const par = new Int32Array(N).fill(-1); let qh = 0, qt = 0; q[qt++] = lo; par[lo] = lo;
+    while (qh < qt) { const i = q[qh++], x = i % W; if (i === hi) break;
+      for (const d of nb8) { const j = i + d; if (j < 0 || j >= N || Math.abs(j % W - x) > 1) continue;
+        if (cl[j] === bestC && par[j] < 0) { par[j] = i; q[qt++] = j; } } }
+    if (par[hi] < 0) return null;
+    for (let i = hi; ; i = par[i]) { path.push({ x: i % W, y: (i / W) | 0 }); if (i === lo) break; }
+    path.reverse();                                  // base -> tip
+  }
+
+  // cut a disc around every axis point that has (almost) no grain pixels under it
+  const rc = Math.max(3, Math.round(6 * sc)), maxG = Math.round(4 * sc * sc) + 1;
+  const cut = new Uint8Array(N);
+  for (const p of path) {
+    let gcount = 0;
+    for (let dy = -rc; dy <= rc && gcount <= maxG; dy++) for (let dx = -rc; dx <= rc; dx++) {
+      const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= W || y >= H || dx * dx + dy * dy > rc * rc) continue;
+      gcount += mask[y * W + x]; }
+    if (gcount > maxG) continue;
+    for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) {
+      const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= W || y >= H || dx * dx + dy * dy > rc * rc) continue;
+      cut[y * W + x] = 1; }
+  }
+
+  // pieces left = candidate branches; keep those holding grain pixels
+  const bl = new Int32Array(N); let nb = 0; const info = [null];
+  for (let s = 0; s < N; s++) {
+    if (!plant[s] || cut[s] || bl[s]) continue;
+    nb++; let qh = 0, qt = 0, gpx = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0; q[qt++] = s; bl[s] = nb;
+    while (qh < qt) { const i = q[qh++], x = i % W, yq = (i / W) | 0; if (mask[i]) gpx++;
+      sx += x; sy += yq; sxx += x * x; syy += yq * yq; sxy += x * yq;
+      for (const d of [-1, 1, -W, W]) { const j = i + d; if (j < 0 || j >= N || Math.abs(j % W - x) > 1) continue;
+        if (plant[j] && !cut[j] && !bl[j]) { bl[j] = nb; q[qt++] = j; } } }
+    // elongation from second moments (1 = round/square, large = long and thin)
+    const mx_ = sx / qt, my_ = sy / qt, cxx = sxx / qt - mx_ * mx_, cyy = syy / qt - my_ * my_, cxy = sxy / qt - mx_ * my_;
+    const tr = cxx + cyy, det = cxx * cyy - cxy * cxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    const elong = Math.sqrt((tr / 2 + disc) / Math.max(1e-6, tr / 2 - disc));
+    info.push({ id: nb, gpx, attach: -1, elong });
+  }
+  // attachment = first axis point (from the base) touching the piece
+  const reach = rc + 2;
+  path.forEach((p, k) => {
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+      const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const id = bl[y * W + x]; if (id && info[id].attach < 0) info[id].attach = k; }
+  });
+  const minG = 60 * sc * sc;                          // about a fifth of one grain
+  // pieces that do not touch the axis: attach at the axis point nearest to any of their pixels
+  const far = info.filter(o => o && o.gpx >= minG && o.attach < 0);
+  if (far.length) {
+    const fd = new Map(far.map(o => [o.id, { d: 1e18, k: -1 }]));
+    const step = Math.max(1, Math.round(2 * sc)), samp = path.filter((_, k) => k % 4 === 0).map((p, j) => ({ ...p, k: j * 4 }));
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) { const id = bl[y * W + x]; const r = id && fd.get(id); if (!r) continue;
+      for (const p of samp) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < r.d) { r.d = d; r.k = p.k; } } }
+    for (const o of far) { o.attach = fd.get(o.id).k; o.dist = Math.sqrt(fd.get(o.id).d); }
+  }
+  const keep = info.filter(o => o && o.gpx >= minG).sort((a, b) => (a.attach < 0 ? 1e9 : a.attach) - (b.attach < 0 ? 1e9 : b.attach));
+  const order = new Int32Array(nb + 1); keep.forEach((o, k) => { order[o.id] = k + 1; });
+  const branchOf = new Int32Array(N); for (let i = 0; i < N; i++) branchOf[i] = bl[i] ? order[bl[i]] : 0;
+  return { branchOf, n: keep.length, path, cut, attach: keep.map(o => o.attach >= 0 ? path[o.attach] : null), dist: keep.map(o => o.dist || 0), gpx: keep.map(o => o.gpx), elong: keep.map(o => o.elong) };
+}
+
+// branch number for a point; looks around if the point sits on a cut or an edge
+function branchAt(S, x, y, W, H) {
+  const sc = Math.max(W, H) / 1800, R = Math.round(14 * sc);
+  x = Math.round(x); y = Math.round(y);
+  let best = 0, bd = 1e9;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+    const b = S.branchOf[yy * W + xx]; if (!b) continue;
+    const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+
+// Flags dots that are not grains: pale dots sitting on the main axis (a lit stem), and dots on
+// pieces lying far from the axis (scale paper, tape scraps). Returns an array of booleans (true = drop).
+function dotFilter(P, S, dots) {
+  const { W, H, R, Bd } = P, sc = Math.max(W, H) / 1800, r = Math.max(2, Math.round(3 * sc));
+  const val = dots.map(p => { let s = 0, n = 0;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = p.x + dx, y = p.y + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue; s += R[y * W + x] - Bd[y * W + x]; n++; }
+    return n ? s / n : 0; });
+  const sorted = val.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1] || 0;
+  const near = Math.max(3, 4 * sc), farD = 60 * sc, tinyG = 150 * sc * sc;
+  const samp = S ? S.path.filter((_, k) => k % 2 === 0) : [];
+  return dots.map((p, i) => {
+    if (!S) return false;
+    const b = branchAt(S, p.x, p.y, W, H);
+    if (b && S.dist[b - 1] > farD && (S.elong[b - 1] < 1.8 || S.elong[b - 1] > 15 || S.gpx[b - 1] < tinyG)) return true;
+    if (val[i] >= 0.35 * med) return false;
+    let d = 1e9; for (const q of samp) { const dd = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (dd < d) d = dd; }
+    return Math.sqrt(d) < near;
+  });
+}
+
+// Manual mode: each primary branch is a polyline drawn by the user; a dot goes to the nearest line.
+function nearestLine(lines, x, y, maxD) {
+  let best = 0, bd = maxD * maxD;
+  lines.forEach((ln, k) => {
+    for (let i = 1; i < ln.length; i++) {
+      const a = ln[i - 1], b = ln[i], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L2));
+      const d = (a.x + t * dx - x) ** 2 + (a.y + t * dy - y) ** 2;
+      if (d < bd) { bd = d; best = k + 1; }
+    }
+    if (ln.length === 1) { const d = (ln[0].x - x) ** 2 + (ln[0].y - y) ** 2; if (d < bd) { bd = d; best = k + 1; } }
+  });
+  return best;
+}
+
+(function () {
+  const WORK = 1800;           // working long side; counting rule was tuned at this size
+  const BASE_MD = 7;           // grain spacing at WORK size
+  const GSTORE = 'rice-grain-count-log';
+  const PAL = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00b8d4', '#f032e6', '#9bd30f',
+               '#008080', '#9a6324', '#800000', '#000075', '#ff69b4', '#ffc400', '#00a86b', '#6d4c41', '#1e90ff', '#7b1fa2'];
+  const view = document.getElementById('gview');
+  const ctx = view.getContext('2d', { willReadFrequently: true });
+  const $ = id => document.getElementById(id);
+
+  let photo = null, prep = null, split = null;
+  let auto = [];               // [{x,y,off}]
+  let added = [];              // [{x,y}]
+  let history = [];
+  let dropped = 0;             // auto dots removed as non-grain
+  let zoom = 1, busy = false;
+  let W = 0, H = 0, ox = 0, oy = 0;
+  let bmode = 'auto', tapMode = 'line';
+  let lines = [], drawing = [];  // manual branch lines (work coords)
+  const work = document.createElement('canvas');
+  const wctx = work.getContext('2d', { willReadFrequently: true });
+
+  const scale = () => Math.max(W, H) / WORK;
+  const md = () => (BASE_MD - (+$('gsens').value)) * scale();
+  const dotR = () => Math.max(3, 5 * scale());
+
+  function liveDots() { return auto.filter(p => !p.off).concat(added); }
+  function counts() {
+    const off = auto.filter(p => p.off).length;
+    return { auto: auto.length, add: added.length, off, total: auto.length - off + added.length };
+  }
+
+  // order lines bottom-first by the y of their first point (where they meet the axis)
+  function sortedLines() { return lines.slice().sort((a, b) => b[0].y - a[0].y); }
+
+  // branch number (1..n, bottom first) for every live dot; 0 = not assigned
+  function assign() {
+    const dots = liveDots();
+    if (bmode === 'manual') {
+      const L = sortedLines(), maxD = 80 * scale();
+      return { dots, nos: dots.map(p => nearestLine(L, p.x, p.y, maxD)), n: L.length };
+    }
+    if (!split) return { dots, nos: dots.map(() => 0), n: 0 };
+    const raw = dots.map(p => branchAt(split, p.x, p.y, W, H));
+    // renumber pieces that actually hold grains, keeping bottom-to-top order
+    const used = [...new Set(raw.filter(b => b > 0))].sort((a, b) => a - b), map = new Map(used.map((b, k) => [b, k + 1]));
+    return { dots, nos: raw.map(b => map.get(b) || 0), n: used.length };
+  }
+
+  function branchTable(A) {
+    const per = new Array(A.n + 1).fill(0);
+    A.nos.forEach(b => per[b]++);
+    return per;
+  }
+
+  function draw() {
+    if (!photo) return;
+    if ($('gmask').checked && prep) {
+      const out = ctx.createImageData(W, H), o = out.data, d = photo.data, m = prep.mask;
+      for (let i = 0, j = 0; i < m.length; i++, j += 4) {
+        const k = m[i] ? 1 : 0.3;
+        o[j] = d[j] * k; o[j + 1] = d[j + 1] * k; o[j + 2] = d[j + 2] * k; o[j + 3] = 255;
+      }
+      ctx.putImageData(out, -ox, -oy);
+    } else ctx.putImageData(photo, -ox, -oy);
+
+    const A = assign(), r = dotR(), nAuto = auto.filter(p => !p.off).length;
+    // manual lines
+    if (bmode === 'manual') {
+      const L = sortedLines();
+      ctx.lineWidth = Math.max(2, r * 0.6);
+      L.forEach((ln, k) => {
+        ctx.strokeStyle = PAL[k % PAL.length];
+        ctx.beginPath(); ln.forEach((p, i) => i ? ctx.lineTo(p.x - ox, p.y - oy) : ctx.moveTo(p.x - ox, p.y - oy)); ctx.stroke();
+      });
+      if (drawing.length) {
+        ctx.strokeStyle = '#ffffff'; ctx.setLineDash([r, r]);
+        ctx.beginPath(); drawing.forEach((p, i) => i ? ctx.lineTo(p.x - ox, p.y - oy) : ctx.moveTo(p.x - ox, p.y - oy)); ctx.stroke();
+        ctx.setLineDash([]);
+        for (const p of drawing) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x - ox, p.y - oy, r * 0.8, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    // dots, coloured by branch
+    ctx.lineWidth = Math.max(1.5, r * 0.35);
+    A.dots.forEach((p, i) => {
+      const b = A.nos[i];
+      ctx.fillStyle = b ? PAL[(b - 1) % PAL.length] : '#ffffff';
+      ctx.strokeStyle = i >= nAuto ? '#ffd400' : (b ? '#ffffff' : '#000000');
+      ctx.beginPath(); ctx.arc(p.x - ox, p.y - oy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    // branch numbers at the centre of each branch's dots
+    const per = branchTable(A);
+    if (A.n) {
+      ctx.font = 'bold ' + Math.round(r * 3.2) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let b = 1; b <= A.n; b++) {
+        let sx = 0, sy = 0, n = 0;
+        A.dots.forEach((p, i) => { if (A.nos[i] === b) { sx += p.x; sy += p.y; n++; } });
+        if (!n) continue;
+        const x = sx / n - ox, y = sy / n - oy;
+        ctx.lineWidth = r * 0.9; ctx.strokeStyle = '#000000'; ctx.strokeText(String(b), x, y);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(String(b), x, y);
+      }
+    }
+
+    const c = counts();
+    $('gcount').textContent = c.total.toLocaleString();
+    $('gdetail').textContent = '자동 ' + c.auto + ' · 더함 ' + c.add + ' · 뺌 ' + c.off + (dropped ? ' · 낟알 아님으로 자동 제외 ' + dropped : '');
+    $('gundo').disabled = !history.length;
+    $('gsaveimg').disabled = false;
+    drawBranches(A, per);
+  }
+
+  function drawBranches(A, per) {
+    const box = $('gbranches');
+    if (!photo) { box.innerHTML = ''; return; }
+    if (!A.n) {
+      box.innerHTML = '<p class="empty">' + (bmode === 'manual' ? '아직 그은 지경이 없어요.' : '지경을 나누지 못했어요. "직접 그리기"를 써 보세요.') + '</p>';
+      return;
+    }
+    let html = '<table><thead><tr><th>지경</th><th>립수</th><th></th></tr></thead><tbody>';
+    const mx = Math.max(...per.slice(1), 1);
+    for (let b = 1; b <= A.n; b++) {
+      html += '<tr><td><span class="dot" style="background:' + PAL[(b - 1) % PAL.length] + '"></span> ' + b + '번</td><td class="num">' + per[b] +
+        '</td><td style="width:50%"><div style="height:8px;border-radius:4px;background:' + PAL[(b - 1) % PAL.length] + ';width:' + (per[b] / mx * 100).toFixed(0) + '%"></div></td></tr>';
+    }
+    if (per[0]) html += '<tr><td>지경 미배정</td><td class="num">' + per[0] + '</td><td class="hint">흰 점</td></tr>';
+    html += '</tbody></table>';
+    box.innerHTML = html;
+    $('gbranchnote').textContent = '1차 지경 ' + A.n + '개 · 아래(이삭목 쪽) 지경부터 1번이에요.';
+  }
+
+  function recount() {
+    if (!prep) return;
+    const pk = grainPeaks(prep, md());
+    const drop = dotFilter(prep, split, pk);
+    dropped = drop.filter(Boolean).length;
+    auto = pk.filter((_, i) => !drop[i]).map(p => ({ x: p.x, y: p.y, off: false }));
+    added = []; history = [];
+    const v = +$('gsens').value;
+    $('gsensval').textContent = v === 0 ? '기본' : (v > 0 ? '+' + v : String(v));
+    draw();
+  }
+
+  function analyse() {
+    busy = true;
+    $('gstatus').textContent = '낟알과 지경을 찾는 중이에요… (몇 초 걸려요)';
+    setTimeout(() => {
+      try {
+        prep = grainPrep(photo.data, W, H, 4);
+        split = branchSplit(prep, null);
+        lines = []; drawing = [];
+        // show only the panicle: bounding box of grain pixels plus a margin
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (prep.mask[y * W + x]) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        if (x1 >= 0) {
+          const pad = Math.round(0.06 * Math.max(x1 - x0, y1 - y0));
+          ox = Math.max(0, x0 - pad); oy = Math.max(0, y0 - pad);
+          view.width = Math.min(W, x1 + pad + 1) - ox; view.height = Math.min(H, y1 + pad + 1) - oy;
+        } else { ox = oy = 0; view.width = W; view.height = H; }
+        recount();
+        $('gstatus').textContent = prep.area
+          ? '다 셌어요. 확대해서 빠지거나 잘못 찍힌 점을 탭으로 고치세요.'
+          : '낟알로 보이는 부분을 찾지 못했어요. 파란 바탕 위에서 찍은 사진인지 확인해 주세요.';
+      } catch (e) {
+        $('gstatus').textContent = '계산 중 문제가 생겼어요. 사진을 다시 골라 주세요.';
+      }
+      busy = false;
+    }, 30);
+  }
+
+  $('gphoto').addEventListener('change', ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, WORK / Math.max(im.naturalWidth, im.naturalHeight));
+      W = work.width = Math.round(im.naturalWidth * s); H = work.height = Math.round(im.naturalHeight * s);
+      wctx.drawImage(im, 0, 0, W, H);
+      photo = wctx.getImageData(0, 0, W, H);
+      prep = null; split = null; auto = []; added = []; history = []; ox = oy = 0;
+      view.width = W; view.height = H; ctx.putImageData(photo, 0, 0);
+      URL.revokeObjectURL(url);
+      if (!$('glabel').value) $('glabel').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40);
+      analyse();
+    };
+    im.onerror = () => { $('gstatus').textContent = '이 사진 형식을 열 수 없어요. JPG나 PNG로 다시 골라 주세요.'; };
+    im.src = url;
+    ev.target.value = '';
+  });
+
+  view.addEventListener('click', ev => {
+    if (!photo || busy) return;
+    const rect = view.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * view.width / rect.width + ox;
+    const y = (ev.clientY - rect.top) * view.height / rect.height + oy;
+    if (bmode === 'manual' && tapMode === 'line') {
+      drawing.push({ x, y }); history.push({ t: 'pt' }); draw(); return;
+    }
+    const hit = Math.max(dotR() * 1.6, 14 * view.width / rect.width);
+    let best = null, bd = hit * hit;
+    for (const p of added) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = { kind: 'add', p }; } }
+    for (const p of auto) { if (p.off) continue; const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = { kind: 'auto', p }; } }
+    if (best && best.kind === 'add') { added.splice(added.indexOf(best.p), 1); history.push({ t: 'unadd', p: best.p }); }
+    else if (best) { best.p.off = true; history.push({ t: 'off', p: best.p }); }
+    else { const p = { x, y }; added.push(p); history.push({ t: 'add', p }); }
+    draw();
+  });
+
+  $('gundo').addEventListener('click', () => {
+    const h = history.pop(); if (!h) return;
+    if (h.t === 'add') added.splice(added.indexOf(h.p), 1);
+    else if (h.t === 'unadd') added.push(h.p);
+    else if (h.t === 'off') h.p.off = false;
+    else if (h.t === 'pt') drawing.pop();
+    else if (h.t === 'line') { lines.pop(); drawing = h.pts; }
+    else if (h.t === 'popline') lines.push(h.ln);
+    draw();
+  });
+
+  // manual branch lines
+  function setBmode(m) {
+    bmode = m;
+    document.querySelectorAll('[data-bmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bmode === m)));
+    $('gmanual').hidden = m !== 'manual';
+    updateTapHint(); draw();
+  }
+  function setTap(t) {
+    tapMode = t;
+    document.querySelectorAll('[data-tap]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tap === t)));
+    updateTapHint();
+  }
+  function updateTapHint() {
+    $('gtaphint').textContent = bmode === 'manual' && tapMode === 'line'
+      ? '지금은 탭하면 지경 선의 점이 찍혀요. 낟알을 고치려면 아래 "탭: 낟알 고치기"를 누르세요.'
+      : '빠진 낟알은 그 자리를 탭하면 더해지고(노란 테두리 점), 잘못 찍힌 점을 탭하면 빠져요. 확대한 뒤 밀어서 옮겨 가며 고치면 쉬워요.';
+  }
+  document.querySelectorAll('[data-bmode]').forEach(b => b.addEventListener('click', () => setBmode(b.dataset.bmode)));
+  document.querySelectorAll('[data-tap]').forEach(b => b.addEventListener('click', () => setTap(b.dataset.tap)));
+  $('glinesave').addEventListener('click', () => {
+    if (drawing.length < 2) { $('gstatus').textContent = '지경 선은 두 번 이상 탭해서 그어 주세요.'; return; }
+    lines.push(drawing); history.push({ t: 'line', pts: drawing }); drawing = [];
+    $('gstatus').textContent = '지경 ' + lines.length + '개를 그었어요.'; draw();
+  });
+  $('glinecancel').addEventListener('click', () => { drawing = []; draw(); });
+  $('glinepop').addEventListener('click', () => { const ln = lines.pop(); if (ln) history.push({ t: 'popline', ln }); draw(); });
+
+  $('gsens').addEventListener('change', recount);
+  $('gmask').addEventListener('change', draw);
+
+  document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+    const st = $('gstage');
+    const cx = (st.scrollLeft + st.clientWidth / 2) / st.scrollWidth, cy = (st.scrollTop + st.clientHeight / 2) / st.scrollHeight;
+    zoom = +b.dataset.zoom;
+    view.style.width = (zoom * 100) + '%';
+    st.scrollLeft = cx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = cy * st.scrollHeight - st.clientHeight / 2;
+    document.querySelectorAll('[data-zoom]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  }));
+
+  $('gsaveimg').addEventListener('click', () => {
+    if (!photo) return;
+    const name = ($('glabel').value.trim() || '립수') + '_' + counts().total + '립.jpg';
+    view.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/jpeg', 0.9);
+  });
+
+  // Log (this device only)
+  function loadLog() { try { return JSON.parse(localStorage.getItem(GSTORE) || '[]'); } catch (e) { return []; } }
+  function saveLog() { try { localStorage.setItem(GSTORE, JSON.stringify(log)); return true; } catch (e) { return false; } }
+  let log = loadLog();
+  const msg = t => { $('glogmsg').textContent = t; };
+
+  function drawLog() {
+    const box = $('glog');
+    if (!log.length) { box.innerHTML = '<p class="empty">저장한 립수가 여기에 쌓여요.</p>'; return; }
+    box.innerHTML = '<table><thead><tr><th>이름</th><th>립수</th><th>지경 수</th><th>지경별 (아래부터)</th><th>시각</th><th></th></tr></thead><tbody>' +
+      log.map((r, i) => '<tr><td></td><td class="num">' + r.total + '</td><td class="num">' + ((r.branches || []).length || '–') +
+        '</td><td class="num">' + (r.branches || []).join(' ') + '</td><td class="num">' + r.time +
+        '</td><td><button type="button" data-gdel="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('') +
+      '</tbody></table>';
+    box.querySelectorAll('tbody tr').forEach((tr, i) => { tr.children[0].textContent = log[i].label; });
+    box.querySelectorAll('[data-gdel]').forEach(b => b.addEventListener('click', () => { log.splice(+b.dataset.gdel, 1); saveLog(); drawLog(); }));
+  }
+
+  $('gsave').addEventListener('click', () => {
+    if (!photo || !prep) { msg('저장할 값이 없어요. 먼저 이삭 사진을 고르세요.'); return; }
+    const c = counts(), d = new Date(), A = assign(), per = branchTable(A);
+    log.unshift({ label: $('glabel').value.trim() || ('이삭 ' + (log.length + 1)), total: c.total, auto: c.auto, add: c.add, off: c.off,
+      sens: +$('gsens').value, bmode, branches: per.slice(1), unassigned: per[0],
+      time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) });
+    msg(saveLog() ? '저장했어요. 기록은 이 기기에만 남아요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    $('glabel').value = '';
+    drawLog();
+  });
+
+  $('gclearlog').addEventListener('click', ev => {
+    const b = ev.currentTarget;
+    if (b.dataset.armed) { log = []; saveLog(); drawLog(); b.textContent = '기록 모두 지우기'; delete b.dataset.armed; msg('기록을 모두 지웠어요.'); }
+    else { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 모두 지워져요'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '기록 모두 지우기'; } }, 4000); }
+  });
+
+  $('gcopy').addEventListener('click', () => {
+    if (!log.length) { msg('복사할 기록이 없어요.'); return; }
+    const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+    const csv = ['이름,립수,자동,더함,뺌,나누기정도,지경나누기,1차지경수,지경별립수(아래부터),지경미배정,시각'].concat(log.map(r =>
+      [q(r.label), r.total, r.auto, r.add, r.off, r.sens, r.bmode === 'manual' ? '직접' : '자동', (r.branches || []).length,
+       q((r.branches || []).join('|')), r.unassigned || 0, r.time].join(','))).join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(csv).then(() => msg('CSV를 복사했어요. 엑셀이나 메모에 붙여넣기 하세요.'), () => msg('복사가 막혀 있어요. 기록 표를 길게 눌러 직접 복사해 주세요.'));
+    else msg('복사가 막혀 있어요. 기록 표를 길게 눌러 직접 복사해 주세요.');
+  });
+
+  drawLog();
+})();
+
+(function () {
+  const ledes = {
+    leaf: '벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.',
+    grain: '파란 바탕에 펼쳐 찍은 이삭 사진에서 낟알 수를 자동으로 세고, 탭으로 고칠 수 있어요.'
+  };
+  function show(which) {
+    ['leaf', 'grain'].forEach(k => {
+      document.getElementById('tab-' + k).hidden = k !== which;
+      document.getElementById('t-' + k).setAttribute('aria-selected', String(k === which));
+    });
+    document.getElementById('lede').textContent = ledes[which];
+    try { localStorage.setItem('rice-app-tab', which); } catch (e) {}
+  }
+  document.getElementById('t-leaf').addEventListener('click', () => show('leaf'));
+  document.getElementById('t-grain').addEventListener('click', () => show('grain'));
+  let t = 'leaf'; try { t = localStorage.getItem('rice-app-tab') || 'leaf'; } catch (e) {}
+  show(t === 'grain' ? 'grain' : 'leaf');
 })();
 </script>
 <script>
