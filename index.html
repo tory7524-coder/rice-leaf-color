@@ -100,8 +100,8 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
 .delta { font-weight: 700; font-size: 1.05rem; }
 .delta.darker { color: var(--accent); }
 .delta.lighter { color: var(--warn); }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.tabs button { border: 0; border-radius: 0; padding: 12px 2px; font-size: 0.9rem; white-space: nowrap; font-weight: 500; background: var(--surface); }
+.tabs { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr 1fr 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tabs button { border: 0; border-radius: 0; padding: 12px 1px; font-size: 0.85rem; white-space: nowrap; font-weight: 500; background: var(--surface); }
 .tabs button + button { border-left: 1px solid var(--line); }
 .tabs button[aria-selected="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
 .tabpane { display: grid; gap: 18px; }
@@ -120,8 +120,29 @@ button:disabled { opacity: 0.45; cursor: default; }
 .idrow { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
 .idrow label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 .idrow input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; min-width: 0; }
-#tab-grain > .seg { display: flex; }
-#tab-grain > .seg button { flex: 1; }
+.seg.full { display: flex; }
+.seg.full button { flex: 1; }
+.seg.tools { display: flex; flex-wrap: wrap; }
+.fgrid { display: grid; gap: 8px; margin: 8px 0; }
+.fgrid label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.fgrid input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+details.filters summary { font-weight: 500; }
+.seg.tools button { flex: 1 1 auto; padding: 9px 8px; }
+.apphead { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.apphead .headtext { display: grid; gap: 6px; min-width: 0; }
+.back { padding: 8px 12px; border-radius: 999px; font-weight: 700; white-space: nowrap; margin-top: 2px; }
+.homehead { font-size: 1rem; margin: 6px 0 0; display: flex; align-items: center; gap: 8px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.itemcard { text-align: left; display: grid; gap: 4px; align-content: start; padding: 14px 14px 12px 16px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--line); min-height: 112px; position: relative; overflow: hidden; }
+.itemcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--bar, var(--accent)); }
+.itemcard:active { transform: scale(0.98); }
+.ic-title { font-weight: 700; font-size: 1.05rem; color: var(--fg); }
+.ic-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+.ic-count { font-size: 0.8rem; color: var(--accent); margin-top: 4px; font-weight: 500; }
+.soonc { opacity: 0.55; }
+.soonc .ic-count { color: var(--muted); }
+.soon { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
 .beta { display: inline-block; vertical-align: middle; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); letter-spacing: 0; }
 .ver { font-size: 0.75rem; color: var(--muted); text-align: center; }
 @media (prefers-reduced-motion: no-preference) { .pin { transition: left 0.25s ease; } }
@@ -130,19 +151,50 @@ button:disabled { opacity: 0.45; cursor: default; }
 <body>
 
 <main>
-  <header style="display:grid;gap:6px">
-    <h1>PGBL phenotyping <span class="beta">베타</span></h1>
-    <p class="lede" id="lede">벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.</p>
+  <header class="apphead">
+    <button id="backbtn" class="back" type="button" hidden aria-label="메인 화면으로">‹ 메인</button>
+    <div class="headtext">
+      <h1 id="apptitle">PGBL phenotyping <span class="beta">베타</span></h1>
+      <p class="lede" id="lede">조사할 항목을 고르세요.</p>
+    </div>
   </header>
 
-  <div class="tabs" role="tablist" aria-label="측정 종류">
-    <button type="button" role="tab" id="t-leaf" aria-selected="true" aria-controls="tab-leaf">잎색</button>
-    <button type="button" role="tab" id="t-grain" aria-selected="false" aria-controls="tab-grain">개별 이삭</button>
-    <button type="button" role="tab" id="t-seed" aria-selected="false" aria-controls="tab-seed">종자 개수</button>
-    <button type="button" role="tab" id="t-angle" aria-selected="false" aria-controls="tab-angle">각도</button>
-  </div>
+  <section id="home" class="tabpane">
+    <h2 class="homehead">조사 항목</h2>
+    <div class="cards">
+      <button type="button" class="itemcard" data-go="leaf" style="--bar:#3cb44b"><span class="ic-title">잎색</span><span class="ic-desc">잎 사진으로 DGCI(짙은 초록 지수), 기준 잎과 비교</span><span class="ic-count" data-count="leaf"></span></button>
+      <button type="button" class="itemcard" data-go="grain" style="--bar:#f58231"><span class="ic-title">개별 이삭</span><span class="ic-desc">이삭 사진으로 립수와 1차 지경별 립수</span><span class="ic-count" data-count="grain"></span></button>
+      <button type="button" class="itemcard" data-go="seed" style="--bar:#4363d8"><span class="ic-title">종자 개수</span><span class="ic-desc">한 겹으로 펼친 종자 개수 세기</span><span class="ic-count" data-count="seed"></span></button>
+      <button type="button" class="itemcard" data-go="shape" style="--bar:#911eb4"><span class="ic-title">립형</span><span class="ic-desc">립장·립폭·장폭비 (한 립 / 여러 립)</span><span class="ic-count" data-count="shape"></span></button>
+      <button type="button" class="itemcard" data-go="angle" style="--bar:#00b8d4"><span class="ic-title">각도</span><span class="ic-desc">점 3개로 잎 각도 재기</span><span class="ic-count" data-count="angle"></span></button>
+    </div>
 
-  <section id="tab-leaf" class="tabpane">
+    <h2 class="homehead">조사 관리 <span class="soon">다음 버전</span></h2>
+    <div class="cards">
+      <button type="button" class="itemcard soonc" data-soon="조사 세션"><span class="ic-title">조사 세션</span><span class="ic-desc">조사를 이름으로 묶어 시작하고 관리</span><span class="ic-count">준비 중</span></button>
+      <button type="button" class="itemcard soonc" data-soon="자원번호 목록"><span class="ic-title">자원번호 목록</span><span class="ic-desc">목록을 불러와 차례로 조사, 진행 상황 보기</span><span class="ic-count">준비 중</span></button>
+      <button type="button" class="itemcard soonc" data-soon="전체 기록"><span class="ic-title">전체 기록</span><span class="ic-desc">모든 항목의 기록 보기·찾기·고치기</span><span class="ic-count">준비 중</span></button>
+      <button type="button" class="itemcard soonc" data-soon="엑셀 내보내기"><span class="ic-title">엑셀 내보내기</span><span class="ic-desc">항목별 시트로 엑셀 파일 하나 받기</span><span class="ic-count">준비 중</span></button>
+    </div>
+    <p class="hint" id="soonmsg" aria-live="polite"></p>
+
+    <section class="card" id="backupcard">
+    <h2>기록 백업</h2>
+    <p class="hint">모든 항목의 기록을 파일 하나로 저장하거나, 저장해 둔 파일을 다시 불러와요. 불러오면 지금 기록에 합쳐지고, 같은 기록은 두 번 들어가지 않아요. 폰을 바꾸거나 앱을 다시 설치하기 전에 꼭 백업하세요.</p>
+    <div class="row">
+      <button id="bksave" type="button">백업 파일 저장</button>
+      <label class="filebtn" for="bkload">백업 불러오기
+        <input id="bkload" type="file" accept=".json,application/json">
+      </label>
+    </div>
+    <p class="hint" id="bkmsg"></p>
+  </section>
+  <p class="ver">베타 테스트 버전 0.10 (2026-12-03) · 자동 측정은 시험 단계라, 중요한 값은 확대해서 확인한 뒤 저장하세요.</p>
+  </section>
+
+
+
+  <section id="tab-leaf" class="tabpane" hidden>
 
   <div class="row">
     <label class="filebtn primary" for="photo">카메라로 찍기
@@ -240,10 +292,6 @@ button:disabled { opacity: 0.45; cursor: default; }
   </section>
 
   <section id="tab-grain" class="tabpane" hidden>
-    <div class="seg" role="group" aria-label="개별 이삭 조사 항목">
-      <button type="button" data-pmode="count" aria-pressed="true">립수·지경</button>
-      <button type="button" data-pmode="shape" aria-pressed="false">립형 (한 립)</button>
-    </div>
     <div id="gcountpane" class="tabpane">
     <div class="row">
       <label class="filebtn primary" for="gphoto">카메라로 찍기
@@ -336,70 +384,6 @@ button:disabled { opacity: 0.45; cursor: default; }
         <li>2차 지경은 1차 지경에 합쳐서 세요.</li>
       </ul>
     </details>
-    </div>
-    <div id="hpane" class="tabpane" hidden>
-      <div class="row">
-        <label class="filebtn primary" for="hphoto">카메라로 찍기
-          <input id="hphoto" type="file" accept="image/*" capture="environment">
-        </label>
-        <label class="filebtn" for="hgallery">갤러리에서 고르기
-          <input id="hgallery" type="file" accept="image/*">
-        </label>
-      </div>
-      <p class="hint" id="hstatus">자와 낟알 한 립을 같이 놓고 바로 위에서 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
-      <div class="gstage" id="hstage">
-        <canvas id="hview" width="900" height="600" aria-label="립형을 재는 낟알 사진"></canvas>
-      </div>
-      <div class="row">
-        <div class="seg" role="group" aria-label="확대">
-          <button type="button" data-hzoom="1" aria-pressed="true">1×</button>
-          <button type="button" data-hzoom="2" aria-pressed="false">2×</button>
-          <button type="button" data-hzoom="3" aria-pressed="false">3×</button>
-        </div>
-        <button id="hrescale" type="button">1cm 다시 지정</button>
-      </div>
-      <p class="hint" id="hstep">사진을 고르면 순서를 안내할게요.</p>
-
-      <section class="card" aria-live="polite">
-        <h2>립형 (한 립)</h2>
-        <dl>
-          <div><dt>립장 (mm)</dt><dd id="hlen">–</dd></div>
-          <div><dt>립폭 (mm)</dt><dd id="hwid">–</dd></div>
-          <div><dt>장폭비</dt><dd id="hratio">–</dd></div>
-          <div><dt>1 cm</dt><dd id="hscale">–</dd></div>
-        </dl>
-        <p class="warn" id="hwarn" hidden></p>
-      </section>
-
-      <section class="card">
-        <h2>립형 기록</h2>
-        <div class="idrow">
-          <label>자원번호 <input type="text" id="hacc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
-          <label>반복 <input type="number" id="hrep" min="1" step="1" value="1" inputmode="numeric"></label>
-        </div>
-        <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
-        <div class="row">
-          <input type="text" id="hlabel" placeholder="메모 (선택)" maxlength="40">
-          <button id="hsave" class="primary" type="button">기록 저장</button>
-        </div>
-        <div class="log" id="hlog"></div>
-        <div class="row">
-          <button id="hcopy" type="button">CSV로 복사</button>
-          <button id="hclearlog" type="button">기록 모두 지우기</button>
-        </div>
-        <p class="hint" id="hlogmsg">기록은 이 기기에만 저장돼요.</p>
-      </section>
-
-      <details>
-        <summary>측정 요령</summary>
-        <ul>
-          <li>자(눈금이 잘 보이는 것)와 낟알 한 립을 같은 높이에 나란히 놓고, 바로 위에서 찍으세요. 비스듬히 찍으면 길이가 틀어져요.</li>
-          <li>낟알과 색이 다른 바탕(흰 종이, 파란·검은 바탕)이 좋아요. 자는 낟알과 닿지 않게 두세요.</li>
-          <li>1cm는 눈금 두 곳(예: 1 cm와 2 cm)을 확대해서 정확히 탭할수록 정확해요. 10 cm 같은 긴 구간을 쓰고 싶으면 알려 주세요.</li>
-          <li>립장은 낟알의 가장 긴 방향, 립폭은 그와 직각 방향의 길이예요. 까락이 있으면 립장에 포함될 수 있어요.</li>
-          <li>지금은 시험 기능이에요. 버니어캘리퍼스로 잰 값과 몇 립 비교해 보고 써 주세요.</li>
-        </ul>
-      </details>
     </div>
   </section>
 
@@ -496,6 +480,169 @@ button:disabled { opacity: 0.45; cursor: default; }
       </ul>
     </details>
   </section>
+  <section id="tab-shape" class="tabpane" hidden>
+    <div class="seg full" role="group" aria-label="립형 조사 방식">
+      <button type="button" data-smode="one" aria-pressed="false">개별 (한 립)</button>
+      <button type="button" data-smode="many" aria-pressed="true">단체 (여러 립)</button>
+    </div>
+    <div id="hpane" class="tabpane" hidden>
+      <div class="row">
+        <label class="filebtn primary" for="hphoto">카메라로 찍기
+          <input id="hphoto" type="file" accept="image/*" capture="environment">
+        </label>
+        <label class="filebtn" for="hgallery">갤러리에서 고르기
+          <input id="hgallery" type="file" accept="image/*">
+        </label>
+      </div>
+      <p class="hint" id="hstatus">자와 낟알 한 립을 같이 놓고 바로 위에서 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
+      <div class="gstage" id="hstage">
+        <canvas id="hview" width="900" height="600" aria-label="립형을 재는 낟알 사진"></canvas>
+      </div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="확대">
+          <button type="button" data-hzoom="1" aria-pressed="true">1×</button>
+          <button type="button" data-hzoom="2" aria-pressed="false">2×</button>
+          <button type="button" data-hzoom="3" aria-pressed="false">3×</button>
+        </div>
+        <button id="hrescale" type="button">1cm 다시 지정</button>
+      </div>
+      <p class="hint" id="hstep">사진을 고르면 순서를 안내할게요.</p>
+
+      <section class="card" aria-live="polite">
+        <h2>립형 (한 립)</h2>
+        <dl>
+          <div><dt>립장 (mm)</dt><dd id="hlen">–</dd></div>
+          <div><dt>립폭 (mm)</dt><dd id="hwid">–</dd></div>
+          <div><dt>장폭비</dt><dd id="hratio">–</dd></div>
+          <div><dt>1 cm</dt><dd id="hscale">–</dd></div>
+        </dl>
+        <p class="warn" id="hwarn" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>립형 기록</h2>
+        <div class="idrow">
+          <label>자원번호 <input type="text" id="hacc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
+          <label>반복 <input type="number" id="hrep" min="1" step="1" value="1" inputmode="numeric"></label>
+        </div>
+        <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
+        <div class="row">
+          <input type="text" id="hlabel" placeholder="메모 (선택)" maxlength="40">
+          <button id="hsave" class="primary" type="button">기록 저장</button>
+        </div>
+        <div class="log" id="hlog"></div>
+        <div class="row">
+          <button id="hcopy" type="button">CSV로 복사</button>
+          <button id="hclearlog" type="button">기록 모두 지우기</button>
+        </div>
+        <p class="hint" id="hlogmsg">기록은 이 기기에만 저장돼요.</p>
+      </section>
+
+      <details>
+        <summary>측정 요령</summary>
+        <ul>
+          <li>자(눈금이 잘 보이는 것)와 낟알 한 립을 같은 높이에 나란히 놓고, 바로 위에서 찍으세요. 비스듬히 찍으면 길이가 틀어져요.</li>
+          <li>낟알과 색이 다른 바탕(흰 종이, 파란·검은 바탕)이 좋아요. 자는 낟알과 닿지 않게 두세요.</li>
+          <li>1cm는 눈금 두 곳(예: 1 cm와 2 cm)을 확대해서 정확히 탭할수록 정확해요. 10 cm 같은 긴 구간을 쓰고 싶으면 알려 주세요.</li>
+          <li>립장은 낟알의 가장 긴 방향, 립폭은 그와 직각 방향의 길이예요. 까락이 있으면 립장에 포함될 수 있어요.</li>
+          <li>지금은 시험 기능이에요. 버니어캘리퍼스로 잰 값과 몇 립 비교해 보고 써 주세요.</li>
+        </ul>
+      </details>
+    </div>
+    <div id="qpane" class="tabpane" hidden>
+      <div class="row">
+        <label class="filebtn primary" for="qphoto">카메라로 찍기
+          <input id="qphoto" type="file" accept="image/*" capture="environment">
+        </label>
+        <label class="filebtn" for="qgallery">갤러리에서 고르기
+          <input id="qgallery" type="file" accept="image/*">
+        </label>
+      </div>
+      <p class="hint" id="qstatus">종자를 서로 떨어지게 펼쳐 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
+      <div class="seg tools" role="group" aria-label="탭 동작">
+        <button type="button" data-qtool="roi" aria-pressed="true">① 범위</button>
+        <button type="button" data-qtool="bg" aria-pressed="false">② 배경</button>
+        <button type="button" data-qtool="sq" aria-pressed="false">③ 1cm 사각형</button>
+        <button type="button" data-qtool="two" aria-pressed="false">1cm 두 점</button>
+        <button type="button" data-qtool="drop" aria-pressed="false">낟알 빼기</button>
+      </div>
+      <p class="hint" id="qstep">사진을 고르면 순서를 안내할게요.</p>
+      <div class="gstage" id="qstage">
+        <canvas id="qview" width="900" height="600" aria-label="립형을 재는 종자 사진"></canvas>
+      </div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="확대">
+          <button type="button" data-qzoom="1" aria-pressed="true">1×</button>
+          <button type="button" data-qzoom="2" aria-pressed="false">2×</button>
+          <button type="button" data-qzoom="3" aria-pressed="false">3×</button>
+        </div>
+        <button id="qroiclear" type="button">범위 전체로</button>
+        <button id="qscaleclear" type="button">1cm 다시</button>
+      </div>
+
+      <section class="card" aria-live="polite">
+        <h2>립형 (단체)</h2>
+        <dl>
+          <div><dt>낟알 수</dt><dd id="qn">–</dd></div>
+          <div><dt>잰 낟알 (붙은 것·뺀 것 제외)</dt><dd id="qns">–</dd></div>
+          <div><dt>립장 Feret (mm)</dt><dd id="qlen">–</dd></div>
+          <div><dt>립폭 MinFeret (mm)</dt><dd id="qwid">–</dd></div>
+          <div><dt>장폭비</dt><dd id="qratio">–</dd></div>
+          <div><dt>면적 (mm²)</dt><dd id="qarea">–</dd></div>
+        </dl>
+        <p class="hint" id="qreasons"></p>
+        <p class="hint" id="qscaleinfo">1cm: 지정 안 됨</p>
+        <p class="warn" id="qwarn" hidden></p>
+        <div class="row"><button id="qgrains" type="button">낟알별 값 CSV로 복사</button></div>
+        <p class="hint">초록 = 잰 낟알, 주황 = 붙은 낟알(개수만 셈), 보라 = 필터로 뺀 것, 빨간 점선 = 범위 경계에 걸려 뺀 것, 회색 = 직접 뺀 것. 값은 평균 ± 표준편차예요.</p>
+        <details class="filters">
+          <summary>필터 설정</summary>
+          <div class="fgrid">
+            <label>작은 조각 기준 (보통 낟알 넓이의 몇 배 미만)<input type="number" id="qf-low" step="0.05" min="0" max="1"></label>
+            <label>붙은 낟알 기준 (보통 낟알 넓이의 몇 배 초과)<input type="number" id="qf-high" step="0.05" min="1" max="5"></label>
+            <label>최소 Solidity (외곽선이 매끈하고 볼록한 정도, 0~1)<input type="number" id="qf-sol" step="0.01" min="0" max="1"></label>
+            <label>면적 최소 (mm²)<input type="number" id="qf-min" step="0.5" min="0"></label>
+            <label>면적 최대 (mm²)<input type="number" id="qf-max" step="1" min="1"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="qf-split"> 붙은 낟알을 나눠서 립형까지 재기 (시험 기능: 나눈 경계에서 길이가 조금 짧게 잴 수 있어요)</label>
+          <div class="row"><button id="qf-reset" type="button">기본값으로</button></div>
+          <p class="hint">보통 낟알 넓이 = 사진 속 낟알 넓이의 중앙값이에요. 기본값: 0.5배 / 1.6배 / 0.90 / 3~50 mm². 바꾸면 바로 다시 계산해요.</p>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>단체 립형 기록</h2>
+        <div class="idrow">
+          <label>자원번호 <input type="text" id="qacc" placeholder="예: J25002" maxlength="40" autocomplete="off"></label>
+          <label>반복 <input type="number" id="qrep" min="1" step="1" value="1" inputmode="numeric"></label>
+        </div>
+        <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
+        <div class="row">
+          <input type="text" id="qlabel" placeholder="메모 (선택)" maxlength="40">
+          <button id="qsave" class="primary" type="button">기록 저장</button>
+        </div>
+        <div class="log" id="qlog"></div>
+        <div class="row">
+          <button id="qcopy" type="button">CSV로 복사</button>
+          <button id="qclearlog" type="button">기록 모두 지우기</button>
+        </div>
+        <p class="hint" id="qlogmsg">기록은 이 기기에만 저장돼요.</p>
+      </section>
+
+      <details>
+        <summary>측정 방법과 요령</summary>
+        <ul>
+          <li>① 범위: 낟알이 있는 영역의 두 모서리를 탭하세요(테이프·라벨·색 사각형이 빠지게). 지정하지 않으면 사진 전체를 봐요. 범위 테두리에 걸린 낟알은 빼요.</li>
+          <li>② 배경: 낟알이 없는 바탕을 한 번 탭하세요. 그 색과 다른 것을 낟알로 봐요.</li>
+          <li>③ 1cm: 1cm 색 사각형을 탭하면 크기를 자동으로 재요. 여러 사각형을 차례로 탭하면 평균을 써요. 사각형 크기가 정확하지 않으면 "1cm 두 점"으로 자 눈금 두 곳을 탭하세요. 노란 사각형처럼 테이프와 색이 같은 것은 피하세요.</li>
+          <li>립장 = Feret(가장 긴 캘리퍼 길이), 립폭 = MinFeret(가장 좁은 캘리퍼 폭), 장폭비 = Feret ÷ MinFeret로, ImageJ의 Feret 측정과 같은 정의예요.</li>
+          <li>두 립이 붙은 덩어리는 넓이로 개수만 세고 립형 평균에서는 빼요("필터 설정"에서 나눠서 재기를 켤 수 있어요). 범위 경계에 걸린 낟알, 작은 조각, 모양이 매끈하지 않은 것은 자동으로 빼고, 남은 먼지나 껍질은 "낟알 빼기"로 탭해서 빼세요.</li>
+          <li>100립 사진(J25002)으로 확인했을 때 개수는 100개로 맞았고, 낟알별 Feret·MinFeret는 별도 계산과 1픽셀 안에서 같았어요. 1cm 사각형끼리는 크기가 2~5% 달라서, 이 차이가 mm 값의 오차가 될 수 있어요.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
   <section id="tab-angle" class="tabpane" hidden>
     <div class="row">
       <label class="filebtn primary" for="aphoto">카메라로 찍기
@@ -558,18 +705,6 @@ button:disabled { opacity: 0.45; cursor: default; }
     </details>
   </section>
 
-  <section class="card" id="backupcard">
-    <h2>기록 백업</h2>
-    <p class="hint">모든 탭의 기록을 파일 하나로 저장하거나, 저장해 둔 파일을 다시 불러와요. 불러오면 지금 기록에 합쳐지고, 같은 기록은 두 번 들어가지 않아요. 폰을 바꾸거나 앱을 다시 설치하기 전에 꼭 백업하세요.</p>
-    <div class="row">
-      <button id="bksave" type="button">백업 파일 저장</button>
-      <label class="filebtn" for="bkload">백업 불러오기
-        <input id="bkload" type="file" accept=".json,application/json">
-      </label>
-    </div>
-    <p class="hint" id="bkmsg"></p>
-  </section>
-  <p class="ver">베타 테스트 버전 0.9 (2026-12-03) · 자동 측정은 시험 단계라, 중요한 값은 확대해서 확인한 뒤 저장하세요.</p>
 </main>
 
 <script>
@@ -1917,27 +2052,48 @@ function makeCounter(pre, fixedMode) {
 makeCounter('g', 'panicle');
 makeCounter('s', 'loose');
 
+// ---- main screen and navigation ---------------------------------------------------------
 (function () {
+  const views = ['home', 'leaf', 'grain', 'seed', 'shape', 'angle'];
+  const titles = { leaf: '잎색', grain: '개별 이삭', seed: '종자 개수', shape: '립형', angle: '각도' };
   const ledes = {
+    home: '조사할 항목을 고르세요. 사진과 기록은 이 폰 안에만 저장돼요.',
     leaf: '벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.',
-    grain: '이삭 하나씩 조사해요. 립수·1차 지경별 립수와 한 립의 립장·장폭비를 재요. 이삭 조사 항목은 계속 추가될 예정이에요.',
-    angle: '사진 위에 점 3개를 찍어 잎 각도 같은 각을 재요.',
-    seed: '한 겹으로 펼친 종자 사진에서 종자를 하나씩 찾아 개수를 세고, 탭으로 고칠 수 있어요.'
+    grain: '이삭 하나씩 조사해요. 립수와 1차 지경별 립수를 세요. 이삭 조사 항목은 계속 추가될 예정이에요.',
+    seed: '한 겹으로 펼친 종자 사진에서 종자를 하나씩 찾아 개수를 세고, 탭으로 고칠 수 있어요.',
+    shape: '낟알의 립장(Feret)·립폭(MinFeret)·장폭비를 재요. 한 립씩(개별) 또는 사진 한 장의 여러 립을 한꺼번에(단체) 재요.',
+    angle: '사진 위에 점 3개를 찍어 잎 각도 같은 각을 재요.'
   };
-  function show(which) {
-    ['leaf', 'grain', 'seed', 'angle'].forEach(k => {
-      document.getElementById('tab-' + k).hidden = k !== which;
-      document.getElementById('t-' + k).setAttribute('aria-selected', String(k === which));
+  const LOGS = { leaf: ['rice-leaf-color-log'], grain: ['rice-grain-count-log'], seed: ['rice-seed-count-log'], shape: ['rice-shape-log', 'rice-batch-log'], angle: ['rice-angle-log'] };
+  const $ = id => document.getElementById(id);
+  function counts() {
+    const today = stamp(new Date()).slice(0, 10);
+    document.querySelectorAll('[data-count]').forEach(el => {
+      let tot = 0, td = 0;
+      for (const k of LOGS[el.dataset.count]) { let a = []; try { a = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
+        tot += a.length; td += a.filter(r => String(r.date || '').startsWith(today)).length; }
+      el.textContent = tot ? '기록 ' + tot + '건' + (td ? ' · 오늘 ' + td + '건' : '') : '아직 기록 없음';
     });
-    document.getElementById('lede').textContent = ledes[which];
-    try { localStorage.setItem('rice-app-tab', which); } catch (e) {}
   }
-  document.getElementById('t-leaf').addEventListener('click', () => show('leaf'));
-  document.getElementById('t-grain').addEventListener('click', () => show('grain'));
-  document.getElementById('t-seed').addEventListener('click', () => show('seed'));
-  document.getElementById('t-angle').addEventListener('click', () => show('angle'));
-  let t = 'leaf'; try { t = localStorage.getItem('rice-app-tab') || 'leaf'; } catch (e) {}
-  show(['grain', 'seed', 'angle'].includes(t) ? t : 'leaf');
+  function show(v, push) {
+    if (!views.includes(v)) v = 'home';
+    views.forEach(k => { $(k === 'home' ? 'home' : 'tab-' + k).hidden = k !== v; });
+    $('backbtn').hidden = v === 'home';
+    $('apptitle').innerHTML = v === 'home' ? 'PGBL phenotyping <span class="beta">베타</span>' : '';
+    if (v !== 'home') $('apptitle').textContent = titles[v];
+    $('lede').textContent = ledes[v];
+    if (v === 'home') { counts(); $('soonmsg').textContent = ''; }
+    window.scrollTo(0, 0);
+    if (push) history.pushState({ view: v }, '');
+  }
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go, true)));
+  document.querySelectorAll('[data-soon]').forEach(b => b.addEventListener('click', () => {
+    $('soonmsg').textContent = '"' + b.dataset.soon + '"은(는) 다음 버전에서 추가될 예정이에요.';
+  }));
+  $('backbtn').addEventListener('click', () => { if (history.state && history.state.view && history.state.view !== 'home') history.back(); else show('home'); });
+  window.addEventListener('popstate', e => show((e.state && e.state.view) || 'home'));
+  history.replaceState({ view: 'home' }, '');
+  show('home');
 })();
 
 // ---- shared photo viewer with zoom, used by the single-grain and angle tools -------------
@@ -1998,20 +2154,6 @@ function makeLog(key, boxId, msgId, clearId, copyId, columns, emptyText) {
   draw();
   return { add: r => { log.unshift(r); const ok = save(); draw(); return ok; }, msg };
 }
-
-// ---- 개별 이삭: sub-mode switch (립수·지경 / 립형 한 립) ------------------------------------
-(function () {
-  const btns = document.querySelectorAll('[data-pmode]');
-  const show = m => {
-    document.getElementById('gcountpane').hidden = m !== 'count';
-    document.getElementById('hpane').hidden = m !== 'shape';
-    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === m)));
-    try { localStorage.setItem('rice-app-pmode', m); } catch (e) {}
-  };
-  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.pmode)));
-  let m = 'count'; try { m = localStorage.getItem('rice-app-pmode') || 'count'; } catch (e) {}
-  show(m === 'shape' ? 'shape' : 'count');
-})();
 
 // ---- 립형 (한 립): 1 cm on a ruler, then tap the grain -------------------------------------
 (function () {
@@ -2226,10 +2368,397 @@ function makeLog(key, boxId, msgId, clearId, copyId, columns, emptyText) {
   show();
 })();
 
+// Batch grain shape (like the ImageJ macro): grains inside a region, told apart from a tapped
+// background colour, each measured by Feret (longest caliper = length), MinFeret (narrowest
+// caliper = width), Feret/MinFeret and area. Lengths are in pixels; the caller converts.
+function rgb2cbcr(r, g, b) { return [128 - 0.168736 * r - 0.331264 * g + 0.5 * b, 128 + 0.5 * r - 0.418688 * g - 0.081312 * b]; }
+
+function batchShape(data, W, H, stride, roi, bg) {
+  const st = stride || 4;
+  const x0 = Math.max(0, Math.round(roi.x0)), y0 = Math.max(0, Math.round(roi.y0));
+  const x1 = Math.min(W, Math.round(roi.x1)), y1 = Math.min(H, Math.round(roi.y1));
+  const w = x1 - x0, h = y1 - y0, N = w * h;
+  if (w < 10 || h < 10) return null;
+  // colour distance from the background in the Cb/Cr plane (brightness ignored, so shading matters less)
+  const [cb0, cr0] = rgb2cbcr(bg[0], bg[1], bg[2]);
+  const d = new Float32Array(N), hist = new Float64Array(256);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const j = ((y + y0) * W + x + x0) * st, [cb, cr] = rgb2cbcr(data[j], data[j + 1], data[j + 2]);
+    const v = Math.hypot(cb - cb0, cr - cr0); d[y * w + x] = v; hist[Math.min(255, Math.round(v))]++;
+  }
+  // Otsu split between "background-like" and "different"
+  let sum = 0; for (let v = 0; v < 256; v++) sum += v * hist[v];
+  let wB = 0, sB = 0, best = -1, t = 0;
+  for (let v = 0; v < 256; v++) { wB += hist[v]; if (!wB) continue; const wF = N - wB; if (!wF) break;
+    sB += v * hist[v]; const bv = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (bv > best) { best = bv; t = v; } }
+  let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = d[i] > t ? 1 : 0;
+  m = open3(m, w, h);
+  fillSmallHoles(m, w, h, Math.round(N / 50));          // holes inside a grain (glare), not between grains
+  const comp = labelComps(m, w, h, 8);
+  const n = comp.n, lab = comp.lab;
+  // boundary pixels per component -> convex hull of their pixel corners -> calipers
+  const pts = Array.from({ length: n + 1 }, () => []);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, c = lab[i]; if (!c) continue;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1 || lab[i - 1] !== c || lab[i + 1] !== c || lab[i - w] !== c || lab[i + w] !== c)
+      pts[c].push(x, y); }
+  const out = [];
+  for (let c = 1; c <= n; c++) {
+    if (comp.area[c] < 20) continue;
+    const g = measureOutline(pts[c], x0, y0, comp.area[c]);
+    g.id = c; g.edge = !!comp.edge[c];
+    out.push(g);
+  }
+  return { grains: out, lab, x0, y0, w, h, thr: t };
+}
+
+// Feret / MinFeret / hull of one object from its boundary pixels (flat list x0,y0,x1,y1,... in local coords)
+function measureOutline(q, ox, oy, area) {
+  const P = [];
+  for (let k = 0; k < q.length; k += 2) { const x = q[k] + ox, y = q[k + 1] + oy; P.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]); }
+  const hull = convexHull(P);
+  let fer = 0;
+  for (let i = 0; i < hull.length; i++) for (let j = i + 1; j < hull.length; j++) {
+    const dd = (hull[i][0] - hull[j][0]) ** 2 + (hull[i][1] - hull[j][1]) ** 2; if (dd > fer) fer = dd; }
+  fer = Math.sqrt(fer);
+  let mf = 1e9;
+  for (let i = 0; i < hull.length; i++) {
+    const p = hull[i], r = hull[(i + 1) % hull.length], ex = r[0] - p[0], ey = r[1] - p[1], L = Math.hypot(ex, ey); if (!L) continue;
+    let wmax = 0; for (const s of hull) { const v = Math.abs((s[0] - p[0]) * ey - (s[1] - p[1]) * ex) / L; if (v > wmax) wmax = v; }
+    if (wmax < mf) mf = wmax;
+  }
+  if (mf === 1e9) mf = 1;
+  let ha = 0; for (let i = 0; i < hull.length; i++) { const p = hull[i], r = hull[(i + 1) % hull.length]; ha += p[0] * r[1] - r[0] * p[1]; }
+  ha = Math.abs(ha) / 2;
+  let sx = 0, sy = 0; for (let k = 0; k < q.length; k += 2) { sx += q[k]; sy += q[k + 1]; }
+  return { area, feret: fer, minFeret: mf, solidity: ha ? Math.min(1, area / ha) : 1, cx: sx / (q.length / 2) + ox, cy: sy / (q.length / 2) + oy, hull };
+}
+
+// Splits one stuck group into k grains: watershed on the distance map from the k strongest,
+// well-separated peaks. Returns the measured pieces (or null if it cannot find k peaks).
+function splitGroup(res, g, k) {
+  const { lab, w, x0, y0 } = res;
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
+  for (const p of g.hull) { bx0 = Math.min(bx0, p[0] - x0); by0 = Math.min(by0, p[1] - y0); bx1 = Math.max(bx1, p[0] - x0); by1 = Math.max(by1, p[1] - y0); }
+  bx0 = Math.max(0, Math.floor(bx0) - 1); by0 = Math.max(0, Math.floor(by0) - 1); bx1 = Math.min(w - 1, Math.ceil(bx1)); by1 = Math.min(res.h - 1, Math.ceil(by1));
+  const W = bx1 - bx0 + 1, H = by1 - by0 + 1, m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m[y * W + x] = lab[(y + by0) * w + x + bx0] === g.id ? 1 : 0;
+  const d = gauss(edt(m, W, H), W, H, 1.0);
+  // peaks: local maxima, strongest first, at least ~half a grain width apart
+  let dmax = 0; for (let i = 0; i < d.length; i++) if (d[i] > dmax) dmax = d[i];
+  const minSep = Math.max(3, dmax * 1.2), cand = [];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x, v = d[i]; if (!m[i] || v < dmax * 0.35) continue;
+    if (v >= d[i - 1] && v >= d[i + 1] && v >= d[i - W] && v >= d[i + W] && v >= d[i - W - 1] && v >= d[i - W + 1] && v >= d[i + W - 1] && v >= d[i + W + 1]) cand.push(i); }
+  cand.sort((a, b) => d[b] - d[a]);
+  const peaks = [];
+  for (const i of cand) { const x = i % W, y = (i / W) | 0;
+    if (peaks.every(p => (p.x - x) ** 2 + (p.y - y) ** 2 >= minSep * minSep)) peaks.push({ x, y }); if (peaks.length === k) break; }
+  if (peaks.length < 2) return null;
+  const mk = new Int32Array(W * H); peaks.forEach((p, j) => { mk[p.y * W + p.x] = j + 1; });
+  const ws = watershed(d, mk, m, W, H);
+  const pts = peaks.map(() => []), area = peaks.map(() => 0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = ws[y * W + x]; if (!r) continue; area[r - 1]++;
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || ws[y * W + x - 1] !== r || ws[y * W + x + 1] !== r || ws[(y - 1) * W + x] !== r || ws[(y + 1) * W + x] !== r) pts[r - 1].push(x, y); }
+  return peaks.map((_, j) => { const piece = measureOutline(pts[j], bx0 + x0, by0 + y0, area[j]); piece.id = g.id * 1000 + j + 1; piece.edge = false; piece.parent = g.id; return piece; });
+}
+
+// Andrew's monotone chain
+function convexHull(P) {
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+
+// Sorts objects into kinds, by the filter settings o:
+//   edge   - touches the region border (removed, not counted)
+//   size   - outside the absolute size range in mm^2 (removed)
+//   small  - much smaller than the typical grain: broken grain, dust (removed)
+//   stuck  - much bigger than the typical grain: grains stuck together (counted by area, not measured)
+//   shape  - outline not smooth/convex (low solidity): counted, not measured
+//   single - measured
+// The typical grain is the median area of the middle-sized objects.
+function classifyGrains(grains, pxPerMm, o) {
+  o = Object.assign({ relLow: 0.5, relHigh: 1.6, minSol: 0.9, minMm2: 3, maxMm2: 50 }, o || {});
+  const inner = grains.filter(g => !g.edge);
+  const areas = inner.map(g => g.area).sort((a, b) => a - b);
+  const med0 = areas[areas.length >> 1] || 1;
+  const mid = areas.filter(a => a > 0.5 * med0 && a < 1.5 * med0), med = mid.length ? mid[mid.length >> 1] : med0;
+  let total = 0;
+  const n = { edge: 0, size: 0, small: 0, stuck: 0, shape: 0, single: 0 };
+  for (const g of grains) {
+    const mm2 = pxPerMm ? g.area / (pxPerMm * pxPerMm) : null;
+    g.count = 0;
+    if (g.edge) g.kind = 'edge';
+    else if (mm2 != null && (mm2 < o.minMm2 || mm2 > o.maxMm2 * 4)) g.kind = 'size';
+    else if (g.area > o.relHigh * med) { g.kind = 'stuck'; g.count = Math.max(2, Math.round(g.area / med)); }
+    else if (g.area < o.relLow * med) g.kind = 'small';
+    else if (g.solidity < o.minSol) { g.kind = 'shape'; g.count = Math.max(1, Math.round(g.area / med)); }
+    else { g.kind = 'single'; g.count = 1; }
+    n[g.kind]++; total += g.count;
+  }
+  return { total, singles: grains.filter(g => g.kind === 'single'), stuck: grains.filter(g => g.kind === 'stuck'), typicalArea: med, n };
+}
+
+// ---- 립형 tab: 개별 / 단체 switch -----------------------------------------------------------
+(function () {
+  const btns = document.querySelectorAll('[data-smode]');
+  const show = m => {
+    document.getElementById('hpane').hidden = m !== 'one';
+    document.getElementById('qpane').hidden = m !== 'many';
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.smode === m)));
+    try { localStorage.setItem('rice-app-smode', m); } catch (e) {}
+  };
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.smode)));
+  let m = 'many'; try { m = localStorage.getItem('rice-app-smode') || 'many'; } catch (e) {}
+  show(m === 'one' ? 'one' : 'many');
+})();
+
+// ---- 단체 립형 ---------------------------------------------------------------------------------
+(function () {
+  const $ = id => document.getElementById(id);
+  const V = makeViewer('qview', 'qstage', 'data-qzoom', 3000);
+  let tool = 'roi', roi = null, roiPts = [], bg = null, bgPt = null, squares = [], twoPts = [], pxPerCm = null;
+  let res = null, cls = null, dropped = new Set(), busy = false;
+  const FDEF = { relLow: 0.5, relHigh: 1.6, minSol: 0.9, minMm2: 3, maxMm2: 50, split: false };
+  let F = Object.assign({}, FDEF);
+  try { Object.assign(F, JSON.parse(localStorage.getItem('rice-batch-filter') || '{}')); } catch (e) {}
+  const fIds = { relLow: 'qf-low', relHigh: 'qf-high', minSol: 'qf-sol', minMm2: 'qf-min', maxMm2: 'qf-max' };
+  const fShow = () => { for (const k in fIds) $(fIds[k]).value = F[k]; $('qf-split').checked = !!F.split; };
+  const fSave = () => { try { localStorage.setItem('rice-batch-filter', JSON.stringify(F)); } catch (e) {} };
+  V.redraw = () => draw();
+  const ids = setupIds($('qacc'), $('qrep'), 'rice-ids-batch');
+  const f2 = v => v.toFixed(2), msd = a => { const n = a.length, m = a.reduce((x, y) => x + y, 0) / n;
+    return [m, n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (n - 1)) : 0]; };
+  const log = makeLog('rice-batch-log', 'qlog', 'qlogmsg', 'qclearlog', 'qcopy', [
+    { h: '자원번호', show: r => r.acc || '' },
+    { h: '반복', show: r => String(r.rep || ''), num: true, csv: r => r.rep || '' },
+    { h: '낟알 수', csvh: '낟알수', show: r => String(r.n), num: true, csv: r => r.n },
+    { h: '잰 낟알', csvh: '잰낟알수', show: r => String(r.nm), num: true, csv: r => r.nm },
+    { h: '립장', csvh: '립장Feret평균mm', show: r => f2(r.len), num: true, csv: r => r.len.toFixed(3) },
+    { h: '립장SD', show: r => f2(r.lenSd), num: true, csv: r => r.lenSd.toFixed(3) },
+    { h: '립폭', csvh: '립폭MinFeret평균mm', show: r => f2(r.wid), num: true, csv: r => r.wid.toFixed(3) },
+    { h: '립폭SD', show: r => f2(r.widSd), num: true, csv: r => r.widSd.toFixed(3) },
+    { h: '장폭비', csvh: '장폭비평균', show: r => f2(r.ratio), num: true, csv: r => r.ratio.toFixed(3) },
+    { h: '장폭비SD', show: r => f2(r.ratioSd), num: true, csv: r => r.ratioSd.toFixed(3) },
+    { h: '면적', csvh: '면적평균mm2', show: r => f2(r.area), num: true, csv: r => r.area.toFixed(3) },
+    { h: '1cm 픽셀', csvh: '1cm픽셀', show: r => r.pxPerCm.toFixed(1), num: true, csv: r => r.pxPerCm.toFixed(1) },
+    { h: '메모', show: r => r.label || '' },
+    { h: '시각', csvh: '날짜시각', show: r => r.time, csv: r => r.date }
+  ], '저장한 립형이 여기에 쌓여요.');
+
+  const stepText = {
+    roi: '① 낟알이 있는 범위의 한쪽 모서리를 탭하세요. (범위가 필요 없으면 ② 배경으로 넘어가세요)',
+    roi2: '① 반대쪽 모서리를 탭하세요.',
+    bg: '② 낟알이 없는 바탕을 한 번 탭하세요.',
+    sq: '③ 1cm 색 사각형을 탭하세요. 여러 개를 탭하면 평균을 써요.',
+    two: '1cm 떨어진 두 곳(자 눈금 등)을 차례로 탭하세요.',
+    two2: '1cm 떨어진 두 번째 지점을 탭하세요.',
+    drop: '빼거나 다시 넣을 낟알을 탭하세요.'
+  };
+  function setTool(t) {
+    tool = t; document.querySelectorAll('[data-qtool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qtool === t)));
+    $('qstep').textContent = !V.data ? '사진을 고르면 순서를 안내할게요.' : stepText[t === 'roi' && roiPts.length === 1 ? 'roi2' : t === 'two' && twoPts.length === 1 ? 'two2' : t];
+  }
+  document.querySelectorAll('[data-qtool]').forEach(b => b.addEventListener('click', () => { roiPts = tool === 'roi' ? [] : roiPts; setTool(b.dataset.qtool); }));
+  const warn = t => { $('qwarn').hidden = !t; $('qwarn').textContent = t || ''; };
+  const rgbAt = (x, y, r) => { let s = [0, 0, 0], n = 0; const d = V.data.data;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const xx = Math.round(x) + dx, yy = Math.round(y) + dy;
+      if (xx < 0 || yy < 0 || xx >= V.W || yy >= V.H) continue; const j = (yy * V.W + xx) * 4; s[0] += d[j]; s[1] += d[j + 1]; s[2] += d[j + 2]; n++; }
+    return s.map(v => v / Math.max(1, n)); };
+
+  // 1 cm square: flood of similar colour around the tap; side = median run length across rows and
+  // columns (a strip of tape touching one side does not change the median much)
+  function measureSquare(p) {
+    const { W, H } = V, d = V.data.data, c = rgbAt(p.x, p.y, 3), R = Math.round(Math.max(W, H) * 0.12);
+    const xa = Math.max(0, Math.round(p.x) - R), xb = Math.min(W, Math.round(p.x) + R), ya = Math.max(0, Math.round(p.y) - R), yb = Math.min(H, Math.round(p.y) + R);
+    const w = xb - xa, h = yb - ya; let m = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = ((y + ya) * W + x + xa) * 4;
+      m[y * w + x] = (d[j] - c[0]) ** 2 + (d[j + 1] - c[1]) ** 2 + (d[j + 2] - c[2]) ** 2 < 1600 ? 1 : 0; }
+    m = open3(m, w, h);
+    const comp = labelComps(m, w, h, 4), id = comp.lab[(Math.round(p.y) - ya) * w + Math.round(p.x) - xa];
+    if (!id) return { err: '탭한 곳에서 사각형을 찾지 못했어요. 사각형 한가운데를 탭해 보세요.' };
+    if (comp.edge[id]) return { err: '사각형이 주변과 이어져서 크기를 잴 수 없어요. 다른 사각형을 탭하거나 "1cm 두 점"을 쓰세요.' };
+    const rows = new Map(), cols = new Map(); let bx0 = 1e9, bx1 = -1, by0 = 1e9, by1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (comp.lab[y * w + x] === id) {
+      rows.set(y, (rows.get(y) || 0) + 1); cols.set(x, (cols.get(x) || 0) + 1);
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+    const med = mp => { const a = [...mp.values()].sort((u, v) => u - v); return a[a.length >> 1]; };
+    const sw = med(rows), sh = med(cols);
+    if (Math.max(sw, sh) / Math.min(sw, sh) > 1.2) return { err: '탭한 것이 정사각형으로 보이지 않아요. 다른 사각형을 탭하거나 "1cm 두 점"을 쓰세요.' };
+    return { side: (sw + sh) / 2, box: [bx0 + xa, by0 + ya, bx1 + xa + 1, by1 + ya + 1] };
+  }
+
+  function analyse() {
+    if (!V.data || !bg) return;
+    busy = true; $('qstatus').textContent = '낟알을 찾는 중이에요…';
+    setTimeout(() => {
+      try {
+        const r = roi || { x0: 0, y0: 0, x1: V.W, y1: V.H };
+        res = batchShape(V.data.data, V.W, V.H, 4, r, bg);
+        dropped = new Set();
+        summarise();
+        if (!res) $('qstatus').textContent = '범위가 너무 작아요.'; else if (!$('qstatus').textContent.startsWith('앞 사진')) $('qstatus').textContent = '다 쟀어요. 잘못 잡힌 것은 "낟알 빼기"로 탭해서 빼세요.';
+      } catch (e) { $('qstatus').textContent = '계산 중 문제가 생겼어요. 범위나 배경을 다시 지정해 보세요.'; }
+      busy = false; draw();
+    }, 30);
+  }
+  // objects shown and measured: the found objects, with stuck groups replaced by their pieces when splitting is on
+  function objects(pxmm) {
+    if (!F.split) return res.grains;
+    const first = classifyGrains(res.grains.filter(g => !dropped.has(g.id)), pxmm, F);
+    res.pieces = res.pieces || {};
+    const out = [];
+    for (const g of res.grains) {
+      if (g.kind === 'stuck' && !dropped.has(g.id)) {
+        const key = g.id + ':' + g.count;
+        if (!(key in res.pieces)) res.pieces[key] = splitGroup(res, g, g.count);
+        if (res.pieces[key]) { out.push(...res.pieces[key]); continue; }
+      }
+      out.push(g);
+    }
+    return out;
+  }
+  function summarise() {
+    if (!res) return;
+    const pxmm = pxPerCm ? pxPerCm / 10 : null;
+    const all = objects(pxmm);
+    const live = all.filter(g => !dropped.has(g.id));
+    cls = classifyGrains(live, pxmm, F);
+    for (const g of all) if (dropped.has(g.id)) g.kind = 'dropped';
+    res.shown = all;
+    const nd = all.length - live.length, c = cls.n;
+    $('qreasons').textContent = '잰 낟알 ' + c.single + ' · 붙은 덩어리 ' + c.stuck + (c.stuck ? '(' + cls.stuck.reduce((x, g) => x + g.count, 0) + '립으로 셈)' : '') +
+      ' · 모양 이상 ' + c.shape + ' · 작은 조각 ' + c.small + ' · 크기 범위 밖 ' + c.size + ' · 범위 경계 ' + c.edge + ' · 직접 뺌 ' + nd;
+    const S = cls.singles;
+    $('qn').textContent = cls.total + '개' + (cls.stuck.length ? ' (붙은 덩어리 ' + cls.stuck.length + '개 포함)' : '');
+    $('qns').textContent = S.length + '개';
+    if (pxmm && S.length) {
+      const [l, ls] = msd(S.map(g => g.feret / pxmm)), [w, ws] = msd(S.map(g => g.minFeret / pxmm)), [q, qs] = msd(S.map(g => g.feret / g.minFeret)), [a, as] = msd(S.map(g => g.area / pxmm / pxmm));
+      $('qlen').textContent = f2(l) + ' ± ' + f2(ls); $('qwid').textContent = f2(w) + ' ± ' + f2(ws);
+      $('qratio').textContent = f2(q) + ' ± ' + f2(qs); $('qarea').textContent = f2(a) + ' ± ' + f2(as);
+      res.stats = { n: cls.total, nm: S.length, len: l, lenSd: ls, wid: w, widSd: ws, ratio: q, ratioSd: qs, area: a, areaSd: as };
+    } else {
+      $('qlen').textContent = $('qwid').textContent = $('qarea').textContent = pxmm ? '–' : '1cm 지정 필요';
+      $('qratio').textContent = S.length ? (() => { const [q, qs] = msd(S.map(g => g.feret / g.minFeret)); return f2(q) + ' ± ' + f2(qs); })() : '–';
+      res.stats = null;
+    }
+    warn(cls.stuck.length > S.length * 0.2 ? '붙은 낟알이 많아요. 낟알을 더 떨어지게 펼쳐 찍으면 더 많이 잴 수 있어요.' : '');
+  }
+  function showScale() {
+    $('qscaleinfo').textContent = pxPerCm ? '1cm = ' + pxPerCm.toFixed(1) + ' 픽셀' + (squares.length > 1 ? ' (사각형 ' + squares.length + '개 평균: ' + squares.map(s => s.side.toFixed(1)).join(', ') + ')' : squares.length ? ' (사각형 1개)' : ' (두 점)') : '1cm: 지정 안 됨';
+  }
+
+  function draw() {
+    if (!V.data) return;
+    const c = V.ctx, u = V.unit();
+    c.putImageData(V.data, 0, 0);
+    if (roi) {
+      c.fillStyle = 'rgba(0,0,0,0.45)';
+      c.fillRect(0, 0, V.W, roi.y0); c.fillRect(0, roi.y1, V.W, V.H - roi.y1); c.fillRect(0, roi.y0, roi.x0, roi.y1 - roi.y0); c.fillRect(roi.x1, roi.y0, V.W - roi.x1, roi.y1 - roi.y0);
+      c.strokeStyle = '#ffffff'; c.lineWidth = u * 0.6; c.setLineDash([u * 3, u * 2]); c.strokeRect(roi.x0, roi.y0, roi.x1 - roi.x0, roi.y1 - roi.y0); c.setLineDash([]);
+    }
+    for (const p of roiPts) { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(p.x, p.y, u * 1.5, 0, Math.PI * 2); c.fill(); }
+    if (res) for (const g of (res.shown || res.grains)) {
+      const col = { single: '#39ff14', stuck: '#ff9f1a', dropped: '#9e9e9e', edge: '#ff3b30', shape: '#d16bff', small: '#d16bff', size: '#d16bff' }[g.kind]; if (!col) continue;
+      c.strokeStyle = col; c.lineWidth = Math.max(1, u * 0.5);
+      if (g.kind === 'edge') c.setLineDash([u * 1.5, u * 1.5]);
+      c.beginPath(); g.hull.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.stroke();
+      c.setLineDash([]);
+      if (g.kind === 'stuck') { c.font = 'bold ' + Math.round(u * 5) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = u; c.strokeStyle = '#000'; c.strokeText(String(g.count), g.cx, g.cy); c.fillStyle = '#ff9f1a'; c.fillText(String(g.count), g.cx, g.cy); }
+    }
+    if (bgPt) { c.strokeStyle = '#ffffff'; c.lineWidth = u * 0.6; c.beginPath(); c.arc(bgPt.x, bgPt.y, u * 3, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#000'; c.beginPath(); c.arc(bgPt.x, bgPt.y, u * 3.6, 0, Math.PI * 2); c.stroke(); }
+    for (const s of squares) { c.strokeStyle = '#ff2d55'; c.lineWidth = u * 0.6; c.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }
+    if (twoPts.length) { c.strokeStyle = '#ffd400'; c.fillStyle = '#ffd400'; c.lineWidth = u * 0.6;
+      c.beginPath(); twoPts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+      for (const p of twoPts) { c.beginPath(); c.arc(p.x, p.y, u, 0, Math.PI * 2); c.fill(); } }
+  }
+
+  function onPhoto(ev) {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    V.load(f, () => {
+      res = null; cls = null; dropped = new Set(); warn(''); roiPts = [];
+      // same photo size = same camera set-up: keep the region, the background spot and the 1 cm scale
+      const same = V.lastSize === V.W + 'x' + V.H;
+      V.lastSize = V.W + 'x' + V.H;
+      if (!same) { roi = null; bg = null; bgPt = null; squares = []; twoPts = []; pxPerCm = null; }
+      ['qn', 'qns', 'qlen', 'qwid', 'qratio', 'qarea'].forEach(k => $(k).textContent = '–');
+      if (!$('qlabel').value) $('qlabel').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40);
+      showScale(); draw();
+      if (same && bgPt) {
+        bg = rgbAt(bgPt.x, bgPt.y, 4); setTool('drop'); analyse();
+        $('qstatus').textContent = '앞 사진과 같은 범위·배경 위치·1cm로 바로 쟀어요. 다르면 다시 지정하세요.';
+      } else { $('qstatus').textContent = '범위 → 배경 → 1cm 순서로 지정하세요.'; setTool('roi'); }
+    }, () => { $('qstatus').textContent = '이 사진 형식을 열 수 없어요. JPG나 PNG로 다시 골라 주세요.'; });
+  }
+  $('qphoto').addEventListener('change', onPhoto);
+  $('qgallery').addEventListener('change', onPhoto);
+  $('qroiclear').addEventListener('click', () => { roi = null; roiPts = []; if (bg) analyse(); draw(); setTool(tool); });
+  $('qscaleclear').addEventListener('click', () => { squares = []; twoPts = []; pxPerCm = null; showScale(); summarise(); draw(); setTool('sq'); });
+
+  V.view.addEventListener('click', ev => {
+    if (!V.data || busy) return;
+    const p = V.point(ev);
+    if (tool === 'roi') {
+      roiPts.push(p);
+      if (roiPts.length === 2) {
+        const [a, b] = roiPts; roi = { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }; roiPts = [];
+        if (roi.x1 - roi.x0 < 20 || roi.y1 - roi.y0 < 20) { roi = null; warn('범위가 너무 작아요. 두 모서리를 멀리 떨어지게 탭하세요.'); }
+        else { warn(''); if (bg) analyse(); else setTool('bg'); }
+      }
+    } else if (tool === 'bg') {
+      bgPt = p; bg = rgbAt(p.x, p.y, 4); analyse(); setTool(pxPerCm ? 'drop' : 'sq');
+    } else if (tool === 'sq') {
+      const s = measureSquare(p);
+      if (s.err) warn(s.err); else { warn(''); twoPts = []; squares.push(s); pxPerCm = squares.reduce((x, y) => x + y.side, 0) / squares.length; showScale(); summarise(); }
+    } else if (tool === 'two') {
+      if (twoPts.length >= 2) twoPts = [];
+      twoPts.push(p);
+      if (twoPts.length === 2) { const d = Math.hypot(twoPts[1].x - twoPts[0].x, twoPts[1].y - twoPts[0].y); if (d > 5) { squares = []; pxPerCm = d; showScale(); summarise(); } }
+    } else if (tool === 'drop' && res) {
+      let best = null, bd = 1e18;
+      for (const g of (res.shown || res.grains)) { if (g.kind === 'edge') continue; const dd = (g.cx - p.x) ** 2 + (g.cy - p.y) ** 2; if (dd < bd) { bd = dd; best = g; } }
+      if (best && bd < (Math.max(best.feret, 20)) ** 2) { if (dropped.has(best.id)) dropped.delete(best.id); else dropped.add(best.id); summarise(); }
+    }
+    draw(); setTool(tool);
+  });
+
+  $('qgrains').addEventListener('click', () => {
+    if (!res || !cls) { log.msg('먼저 사진을 분석하세요.'); return; }
+    const pxmm = pxPerCm ? pxPerCm / 10 : null, kinds = { single: '잼', stuck: '붙음', dropped: '직접뺌', edge: '범위경계', shape: '모양이상', small: '작은조각', size: '크기범위밖' };
+    const rows = (res.shown || res.grains).filter(g => kinds[g.kind]).map((g, i) => [i + 1, kinds[g.kind] + (g.parent ? '(나눔)' : ''), g.count || '',
+      pxmm ? (g.feret / pxmm).toFixed(3) : '', pxmm ? (g.minFeret / pxmm).toFixed(3) : '', (g.feret / g.minFeret).toFixed(3),
+      pxmm ? (g.area / pxmm / pxmm).toFixed(3) : '', Math.round(g.cx), Math.round(g.cy)].join(','));
+    const id = ids.get(), head = '# 자원번호 ' + (id.acc || '') + ' 반복 ' + id.rep + ', 1cm=' + (pxPerCm ? pxPerCm.toFixed(1) + 'px' : '미지정');
+    const csv = [head, '번호,구분,개수,립장Feretmm,립폭MinFeretmm,장폭비,면적mm2,x,y'].concat(rows).join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(csv).then(() => log.msg('낟알 ' + rows.length + '개의 값을 복사했어요.'), () => log.msg('복사가 막혀 있어요.'));
+    else log.msg('복사가 막혀 있어요.');
+  });
+  $('qsave').addEventListener('click', () => {
+    if (!res || !res.stats) { log.msg(!res ? '먼저 사진을 분석하세요.' : '1cm를 지정해야 저장할 수 있어요.'); return; }
+    const id = ids.get(), d = new Date();
+    const ok = log.add(Object.assign({ acc: id.acc, rep: id.rep, pxPerCm, filter: Object.assign({}, F), label: $('qlabel').value.trim(), date: stamp(d),
+      time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) }, res.stats));
+    log.msg(ok ? '저장했어요 (' + (id.acc || '자원번호 없음') + ' 반복 ' + id.rep + ').' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    ids.advance(); $('qlabel').value = '';
+  });
+  fShow();
+  for (const k in fIds) $(fIds[k]).addEventListener('change', () => {
+    const v = parseFloat($(fIds[k]).value); if (!isFinite(v)) { fShow(); return; }
+    F[k] = v; fSave(); if (res) { summarise(); draw(); }
+  });
+  $('qf-split').addEventListener('change', () => { F.split = $('qf-split').checked; fSave(); if (res) { summarise(); draw(); } });
+  $('qf-reset').addEventListener('click', () => { F = Object.assign({}, FDEF); fSave(); fShow(); if (res) { summarise(); draw(); } });
+  setTool('roi'); showScale();
+})();
+
 // ---- backup / restore ------------------------------------------------------------------------
 (function () {
   const $ = id => document.getElementById(id);
-  const LOGS = ['rice-leaf-color-log', 'rice-grain-count-log', 'rice-seed-count-log', 'rice-shape-log', 'rice-angle-log'];
+  const LOGS = ['rice-leaf-color-log', 'rice-grain-count-log', 'rice-seed-count-log', 'rice-shape-log', 'rice-batch-log', 'rice-angle-log'];
   const OTHER = ['rice-leaf-color-base'];
   const msg = t => { $('bkmsg').textContent = t; };
   $('bksave').addEventListener('click', () => {
