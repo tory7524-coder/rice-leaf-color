@@ -15,13 +15,17 @@
 <style>
 *,*::before,*::after{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}img,canvas{max-width:100%}
 :root {
-  --bg: #f6f8f4;
+  --bg: #f4f6f1;
   --surface: #ffffff;
-  --fg: #18231a;
-  --muted: #5d6b5f;
-  --line: #d9e1d6;
-  --accent: #2f6b35;
-  --accent-soft: #e3eee1;
+  --fg: #16241a;
+  --muted: #55645a;
+  --line: #d6dfd2;
+  --accent: #1b4326;
+  --accent-soft: #e5f2dc;
+  --brand: #1b4326;
+  --brand-fg: #ffffff;
+  --brand-sub: #cfe3c6;
+  --lime: #92d050;
   --warn: #8a5a12;
   --sans: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -29,7 +33,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #111612; --surface: #19201a; --fg: #e6ece4; --muted: #9aa89b;
-    --line: #2c372d; --accent: #8fcf8a; --accent-soft: #223024; --warn: #e2b468;
+    --line: #2c372d; --accent: #92d050; --accent-soft: #1f2e22; --warn: #e2b468;
+    --brand: #1f4a2b;
     color-scheme: dark;
   }
 }
@@ -48,13 +53,13 @@ p { margin: 0; }
 .lede { color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 button, .filebtn {
-  font: inherit; font-size: 0.95rem; border-radius: 10px; padding: 10px 14px;
+  font: inherit; font-size: 0.95rem; border-radius: 12px; padding: 10px 14px; min-height: 44px;
   border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
 }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
 button:focus-visible, .filebtn:focus-within, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filebtn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.filebtn { position: relative; }
+.filebtn { position: relative; display: inline-flex; align-items: center; }
 .stage { position: relative; border-radius: 12px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
 canvas#view { display: block; width: 100%; height: auto; touch-action: manipulation; }
 .tag {
@@ -128,23 +133,57 @@ button:disabled { opacity: 0.45; cursor: default; }
 .fgrid input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 details.filters summary { font-weight: 500; }
 .seg.tools button { flex: 1 1 auto; padding: 9px 8px; }
-.apphead { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
-.apphead .headtext { display: grid; gap: 6px; min-width: 0; }
-.back { padding: 8px 12px; border-radius: 999px; font-weight: 700; white-space: nowrap; margin-top: 2px; }
+/* ---- 0.11: thumb-first layout (design C) ---- */
+.apphead { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.apphead .headtext { display: grid; gap: 4px; min-width: 0; }
+.back { width: 44px; height: 44px; padding: 0; border-radius: 22px; font-size: 1.5rem; line-height: 1; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+#apptitle { font-size: 1.25rem; }
+.brandrow { display: flex; align-items: center; gap: 10px; font-size: 1rem; }
+.brandrow img { width: 34px; height: 34px; border-radius: 9px; }
+body.on-home .lede { display: none; }
+.homefold { min-height: calc(100svh - 190px); display: flex; flex-direction: column; gap: 18px; }
+.hero { display: grid; gap: 6px; padding-top: 18px; }
+.hero .q { font-size: 0.9rem; color: var(--muted); }
+.hero .t { font-size: 1.65rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+.homefold .spacer { flex: 1; }
 .homehead { font-size: 1rem; margin: 6px 0 0; display: flex; align-items: center; gap: 8px; }
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.itemcard { text-align: left; display: grid; gap: 4px; align-content: start; padding: 14px 14px 12px 16px; border-radius: 14px;
-  background: var(--surface); border: 1px solid var(--line); min-height: 112px; position: relative; overflow: hidden; }
-.itemcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--bar, var(--accent)); }
-.itemcard:active { transform: scale(0.98); }
-.ic-title { font-weight: 700; font-size: 1.05rem; color: var(--fg); }
-.ic-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
-.ic-count { font-size: 0.8rem; color: var(--accent); margin-top: 4px; font-weight: 500; }
-.soonc { opacity: 0.55; }
-.soonc .ic-count { color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { text-align: left; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 100px; padding: 14px 16px;
+  border-radius: 20px; border: 0; background: var(--accent-soft); color: var(--fg); }
+.tile.dark { background: var(--brand); color: var(--brand-fg); }
+.tile.wide { grid-column: 1 / -1; min-height: 64px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.tile:active { transform: scale(0.98); }
+.ic-title { font-weight: 700; font-size: 1.1rem; }
+.ic-desc { font-size: 0.78rem; line-height: 1.35; color: var(--muted); }
+.ic-count { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.tile.dark .ic-desc, .tile.dark .ic-count { color: var(--brand-sub); }
+.soonlist { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; display: grid; overflow: hidden; }
+.soonlist button { border: 0; border-radius: 0; background: transparent; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; min-height: 52px; text-align: left; }
+.soonlist button + button { border-top: 1px solid var(--line); }
+.soonlist small { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
 .soon { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-.beta { display: inline-block; vertical-align: middle; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); letter-spacing: 0; }
+.beta { display: inline-block; vertical-align: middle; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--lime); color: #16241a; letter-spacing: 0; }
+.homenav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px 8px calc(env(safe-area-inset-bottom, 0px) + 6px); }
+.homenav button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font-size: 0.75rem; color: var(--muted); }
+.homenav button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.homenav svg { width: 22px; height: 22px; }
+.actsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+  border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.12);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(16px, env(safe-area-inset-left, 0px)); }
+.actsheet .in { max-width: 560px; margin: 0 auto; display: grid; gap: 10px; }
+.actsheet .top { display: flex; align-items: center; gap: 12px; }
+.actsheet .idl { border: 0; background: transparent; padding: 0; min-height: 28px; text-align: left; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.actsheet .val { font-family: var(--mono); font-size: 2rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.actsheet .vlab { font-size: 0.85rem; color: var(--muted); margin-left: 4px; font-family: var(--sans); }
+.actsheet .src { display: flex; gap: 8px; margin-left: auto; }
+.actsheet .src button { padding: 0 12px; min-height: 48px; display: inline-flex; align-items: center; gap: 6px; }
+.actsheet .src svg { width: 18px; height: 18px; }
+.actsheet .go { width: 100%; min-height: 56px; border-radius: 16px; font-size: 1.05rem; }
+body.has-home { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+body.has-act { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 200px); }
 .ver { font-size: 0.75rem; color: var(--muted); text-align: center; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (prefers-reduced-motion: no-preference) { .pin { transition: left 0.25s ease; } }
 </style>
 </head>
@@ -152,29 +191,35 @@ details.filters summary { font-weight: 500; }
 
 <main>
   <header class="apphead">
-    <button id="backbtn" class="back" type="button" hidden aria-label="메인 화면으로">‹ 메인</button>
+    <button id="backbtn" class="back" type="button" hidden aria-label="메인 화면으로">‹</button>
     <div class="headtext">
-      <h1 id="apptitle">PGBL phenotyping <span class="beta">베타</span></h1>
+      <h1 id="apptitle"><span class="brandrow"><img src="icons/icon-192.png" alt="">PGBL phenotyping <span class="beta">베타</span></span></h1>
       <p class="lede" id="lede">조사할 항목을 고르세요.</p>
     </div>
   </header>
 
   <section id="home" class="tabpane">
-    <h2 class="homehead">조사 항목</h2>
-    <div class="cards">
-      <button type="button" class="itemcard" data-go="leaf" style="--bar:#3cb44b"><span class="ic-title">잎색</span><span class="ic-desc">잎 사진으로 DGCI(짙은 초록 지수), 기준 잎과 비교</span><span class="ic-count" data-count="leaf"></span></button>
-      <button type="button" class="itemcard" data-go="grain" style="--bar:#f58231"><span class="ic-title">개별 이삭</span><span class="ic-desc">이삭 사진으로 립수와 1차 지경별 립수</span><span class="ic-count" data-count="grain"></span></button>
-      <button type="button" class="itemcard" data-go="seed" style="--bar:#4363d8"><span class="ic-title">종자 개수</span><span class="ic-desc">한 겹으로 펼친 종자 개수 세기</span><span class="ic-count" data-count="seed"></span></button>
-      <button type="button" class="itemcard" data-go="shape" style="--bar:#911eb4"><span class="ic-title">립형</span><span class="ic-desc">립장·립폭·장폭비 (한 립 / 여러 립)</span><span class="ic-count" data-count="shape"></span></button>
-      <button type="button" class="itemcard" data-go="angle" style="--bar:#00b8d4"><span class="ic-title">각도</span><span class="ic-desc">점 3개로 잎 각도 재기</span><span class="ic-count" data-count="angle"></span></button>
+    <div class="homefold">
+      <div class="hero">
+        <span class="q">무엇을 조사할까요?</span>
+        <span class="t">항목을 고르면<br>바로 시작해요</span>
+      </div>
+      <div class="spacer"></div>
+      <div class="tiles" role="group" aria-label="조사 항목">
+        <button type="button" class="tile dark" data-go="leaf"><span class="ic-title">잎색</span><span class="ic-desc">DGCI · 기준 잎과 비교</span><span class="ic-count" data-count="leaf"></span></button>
+        <button type="button" class="tile dark" data-go="grain"><span class="ic-title">개별 이삭</span><span class="ic-desc">립수 · 1차 지경별 립수</span><span class="ic-count" data-count="grain"></span></button>
+        <button type="button" class="tile" data-go="seed"><span class="ic-title">종자 개수</span><span class="ic-desc">펼친 종자 세기</span><span class="ic-count" data-count="seed"></span></button>
+        <button type="button" class="tile" data-go="shape"><span class="ic-title">립형</span><span class="ic-desc">립장 · 립폭 · 장폭비</span><span class="ic-count" data-count="shape"></span></button>
+        <button type="button" class="tile wide" data-go="angle"><span><span class="ic-title">각도</span> <span class="ic-desc">점 3개로 잎 각도</span></span><span class="ic-count" data-count="angle"></span></button>
+      </div>
     </div>
 
     <h2 class="homehead">조사 관리 <span class="soon">다음 버전</span></h2>
-    <div class="cards">
-      <button type="button" class="itemcard soonc" data-soon="조사 세션"><span class="ic-title">조사 세션</span><span class="ic-desc">조사를 이름으로 묶어 시작하고 관리</span><span class="ic-count">준비 중</span></button>
-      <button type="button" class="itemcard soonc" data-soon="자원번호 목록"><span class="ic-title">자원번호 목록</span><span class="ic-desc">목록을 불러와 차례로 조사, 진행 상황 보기</span><span class="ic-count">준비 중</span></button>
-      <button type="button" class="itemcard soonc" data-soon="전체 기록"><span class="ic-title">전체 기록</span><span class="ic-desc">모든 항목의 기록 보기·찾기·고치기</span><span class="ic-count">준비 중</span></button>
-      <button type="button" class="itemcard soonc" data-soon="엑셀 내보내기"><span class="ic-title">엑셀 내보내기</span><span class="ic-desc">항목별 시트로 엑셀 파일 하나 받기</span><span class="ic-count">준비 중</span></button>
+    <div class="soonlist">
+      <button type="button" data-soon="조사 세션"><span>조사 세션</span><small>준비 중</small></button>
+      <button type="button" data-soon="자원번호 목록"><span>자원번호 목록</span><small>준비 중</small></button>
+      <button type="button" data-soon="전체 기록"><span>전체 기록</span><small>준비 중</small></button>
+      <button type="button" data-soon="엑셀 내보내기"><span>엑셀 내보내기</span><small>준비 중</small></button>
     </div>
     <p class="hint" id="soonmsg" aria-live="polite"></p>
 
@@ -189,7 +234,7 @@ details.filters summary { font-weight: 500; }
     </div>
     <p class="hint" id="bkmsg"></p>
   </section>
-  <p class="ver">베타 테스트 버전 0.10 (2026-12-03) · 자동 측정은 시험 단계라, 중요한 값은 확대해서 확인한 뒤 저장하세요.</p>
+  <p class="ver">베타 테스트 버전 0.11 (2026-12-04) · 자동 측정은 시험 단계라, 중요한 값은 확대해서 확인한 뒤 저장하세요.</p>
   </section>
 
 
@@ -706,7 +751,73 @@ details.filters summary { font-weight: 500; }
   </section>
 
 </main>
+<nav class="homenav" id="homenav" aria-label="메인 메뉴">
+  <button type="button" id="navhome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>조사</button>
+  <button type="button" id="navlog" data-soon="전체 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>기록</button>
+  <button type="button" id="navbk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>백업</button>
+</nav>
+<section class="actsheet" id="actsheet" hidden aria-label="촬영과 저장">
+  <div class="in">
+    <div class="top">
+      <div style="min-width:0">
+        <button type="button" class="idl" id="actid" aria-label="자원번호와 반복 고치기">자원번호 없음 · 반복 1</button>
+        <div aria-live="polite"><span class="val" id="actval">–</span><span class="vlab" id="actlab"></span></div>
+      </div>
+      <div class="src">
+        <button type="button" id="actcam" aria-label="카메라로 찍기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>카메라</button>
+        <button type="button" id="actgal" aria-label="갤러리에서 고르기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>앨범</button>
+      </div>
+    </div>
+    <button type="button" class="primary go" id="actsave">기록 저장</button>
+  </div>
+</section>
 
+
+<script>
+// ---- 0.11 bottom action sheet: camera / album / save + live value for each measure view ----
+(function () {
+  const $ = id => document.getElementById(id);
+  const CFG = {
+    leaf:  { cam: 'photo',  gal: 'photo2',   save: 'save',  val: 'dgci',   lab: 'DGCI', acc: 'acc',  rep: 'rep' },
+    grain: { cam: 'gphoto', gal: 'ggallery', save: 'gsave', val: 'gcount', lab: '립',   acc: 'gacc', rep: 'grep' },
+    seed:  { cam: 'sphoto', gal: 'sgallery', save: 'ssave', val: 'scount', lab: '개',   acc: 'sacc', rep: 'srep' },
+    shapeone:  { cam: 'hphoto', gal: 'hgallery', save: 'hsave', val: 'hratio', lab: '장폭비', acc: 'hacc', rep: 'hrep' },
+    shapemany: { cam: 'qphoto', gal: 'qgallery', save: 'qsave', val: 'qn',     lab: '립',     acc: 'qacc', rep: 'qrep' },
+    angle: { cam: 'aphoto', gal: 'agallery', save: 'asave', val: 'aval',   lab: '',     acc: 'aacc', rep: 'arep' }
+  };
+  let view = 'home', raf = 0;
+  function cfg() {
+    if (view === 'shape') { const hp = $('hpane'); return CFG[hp && !hp.hidden ? 'shapeone' : 'shapemany']; }
+    return CFG[view];
+  }
+  function update() {
+    raf = 0;
+    const c = cfg(), sh = $('actsheet');
+    if (!sh) return;
+    if (!c) { sh.hidden = true; document.body.classList.remove('has-act'); return; }
+    sh.hidden = false; document.body.classList.add('has-act');
+    const v = $(c.val), a = $(c.acc), r = $(c.rep);
+    $('actval').textContent = v ? (v.textContent.trim() || '–') : '–';
+    $('actlab').textContent = c.lab;
+    $('actid').textContent = ((a && a.value.trim()) || '자원번호 없음') + ' · 반복 ' + ((r && r.value) || '1');
+    const sv = $(c.save); $('actsave').disabled = !!(sv && sv.disabled);
+  }
+  function soon() { if (!raf) raf = requestAnimationFrame(update); }
+  window.__act = v => { view = v; update(); };
+  const click = k => () => { const c = cfg(); const el = c && $(c[k]); if (el) el.click(); };
+  $('actcam').addEventListener('click', click('cam'));
+  $('actgal').addEventListener('click', click('gal'));
+  $('actsave').addEventListener('click', () => { click('save')(); setTimeout(update, 0); });
+  $('actid').addEventListener('click', () => { const c = cfg(), a = c && $(c.acc); if (a) { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => a.focus({ preventScroll: true }), 350); } });
+  document.addEventListener('input', soon, true);
+  document.addEventListener('change', soon, true);
+  document.addEventListener('click', soon, true);
+  new MutationObserver(soon).observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
+  $('navhome').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  $('navbk').addEventListener('click', () => $('backupcard').scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  $('navlog').addEventListener('click', () => { const m = $('soonmsg'); setTimeout(() => m.scrollIntoView({ block: 'center', behavior: 'smooth' }), 0); });
+})();
+</script>
 <script>
 // Accession number + repeat: repeat goes up by one on every save, back to 1 when the accession changes.
 function setupIds(acc, rep, key) {
@@ -2079,7 +2190,11 @@ makeCounter('s', 'loose');
     if (!views.includes(v)) v = 'home';
     views.forEach(k => { $(k === 'home' ? 'home' : 'tab-' + k).hidden = k !== v; });
     $('backbtn').hidden = v === 'home';
-    $('apptitle').innerHTML = v === 'home' ? 'PGBL phenotyping <span class="beta">베타</span>' : '';
+    $('apptitle').innerHTML = v === 'home' ? '<span class="brandrow"><img src="icons/icon-192.png" alt="">PGBL phenotyping <span class="beta">베타</span></span>' : '';
+    document.body.classList.toggle('on-home', v === 'home');
+    document.body.classList.toggle('has-home', v === 'home');
+    $('homenav').hidden = v !== 'home';
+    if (window.__act) window.__act(v);
     if (v !== 'home') $('apptitle').textContent = titles[v];
     $('lede').textContent = ledes[v];
     if (v === 'home') { counts(); $('soonmsg').textContent = ''; }
