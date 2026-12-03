@@ -100,7 +100,7 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
 .delta { font-weight: 700; font-size: 1.05rem; }
 .delta.darker { color: var(--accent); }
 .delta.lighter { color: var(--warn); }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .tabs button { border: 0; border-radius: 0; padding: 12px 6px; font-weight: 500; background: var(--surface); }
 .tabs button + button { border-left: 1px solid var(--line); }
 .tabs button[aria-selected="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
@@ -132,7 +132,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 
   <div class="tabs" role="tablist" aria-label="측정 종류">
     <button type="button" role="tab" id="t-leaf" aria-selected="true" aria-controls="tab-leaf">잎색 (DGCI)</button>
-    <button type="button" role="tab" id="t-grain" aria-selected="false" aria-controls="tab-grain">립수 세기</button>
+    <button type="button" role="tab" id="t-grain" aria-selected="false" aria-controls="tab-grain">이삭 조사</button>
+    <button type="button" role="tab" id="t-seed" aria-selected="false" aria-controls="tab-seed">종자 개수</button>
   </div>
 
   <section id="tab-leaf" class="tabpane">
@@ -225,10 +226,6 @@ button:disabled { opacity: 0.45; cursor: default; }
   </section>
 
   <section id="tab-grain" class="tabpane" hidden>
-    <div class="seg" role="group" aria-label="무엇을 셀까요">
-      <button type="button" data-gmode="panicle" aria-pressed="true">이삭에 달린 낟알</button>
-      <button type="button" data-gmode="loose" aria-pressed="false">흩은 낟알</button>
-    </div>
     <div class="row">
       <label class="filebtn primary" for="gphoto">이삭 사진 찍기·고르기
         <input id="gphoto" type="file" accept="image/*" capture="environment">
@@ -309,12 +306,94 @@ button:disabled { opacity: 0.45; cursor: default; }
         <li>스케일 종이, 테이프, 이삭목 줄기 위의 점은 자동으로 빼요. 주축 줄기 바로 위의 점도 빼요(주축 마디 사이에는 낟알이 달리지 않으니까요). 그래도 남은 점은 탭해서 빼 주세요.</li>
         <li>지경 자동 나누기는 주축에서 낟알이 없는 줄기 부분을 끊어서 나눠요. 서로 포개진 지경은 하나로 묶일 수 있으니, 그럴 땐 "직접 그리기"로 지경 선을 그으세요.</li>
         <li>2차 지경은 1차 지경에 합쳐서 세요.</li>
-        <li>흩은 낟알: 쟁반이나 종이 위에 한 겹으로 펼쳐 바로 위에서 찍으세요. 붙어 있는 낟알은 모양과 넓이로 나눠 세지만, 위로 쌓인 낟알은 가려져서 적게 세요. 사진 가장자리에 걸린 물체는 빼고 세요.</li>
-        <li>흩은 낟알 4장(43·82·58·88개)을 손으로 센 값과 비교하면 자동 값은 −2%~+7% 차이였어요(46·80·60·91개).</li>
       </ul>
     </details>
   </section>
-  <p class="ver">베타 테스트 버전 0.9 (2026-12-03) · 립수 자동 세기는 시험 단계라, 중요한 값은 확대해서 확인한 뒤 저장하세요.</p>
+
+  <section id="tab-seed" class="tabpane" hidden>
+    <div class="row">
+      <label class="filebtn primary" for="sphoto">종자 사진 찍기·고르기
+        <input id="sphoto" type="file" accept="image/*" capture="environment">
+      </label>
+      <button id="ssaveimg" type="button" disabled>점 찍힌 사진 저장</button>
+    </div>
+    <p class="hint" id="sstatus">쟁반이나 종이 위에 종자를 한 겹으로 펼쳐 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
+
+    <div class="gstage" id="sstage">
+      <canvas id="sview" width="900" height="600" aria-label="개수를 세는 종자 사진"></canvas>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="확대">
+        <button type="button" data-zoom="1" aria-pressed="true">1×</button>
+        <button type="button" data-zoom="2" aria-pressed="false">2×</button>
+        <button type="button" data-zoom="3" aria-pressed="false">3×</button>
+      </div>
+      <button id="sundo" type="button" disabled>되돌리기</button>
+      <label class="check"><input type="checkbox" id="smask"> 낟알로 본 부분 보기</label>
+    </div>
+    <p class="hint" id="staphint">빠진 낟알은 그 자리를 탭하면 더해지고(노란 테두리 점), 잘못 찍힌 점을 탭하면 빠져요. 확대한 뒤 밀어서 옮겨 가며 고치면 쉬워요.</p>
+
+    <section class="card" aria-live="polite">
+      <div>
+        <div class="biglabel">종자 수</div>
+        <div class="big" id="scount">–</div>
+      </div>
+      <p class="hint" id="sdetail">자동 – · 더함 0 · 뺌 0</p>
+      <div class="slider" id="ssensbox" hidden>
+        <label for="ssens">낟알 나누기 정도 <span id="ssensval">기본</span></label>
+        <input type="range" id="ssens" min="-3" max="3" step="1" value="0">
+        <div class="ends"><span>적게 셈</span><span>많이 셈</span></div>
+      </div>
+      <p class="hint" id="ssenshint" hidden>나누기 정도를 바꾸면 자동으로 다시 세고, 탭으로 고친 내용은 초기화돼요.</p>
+    </section>
+
+    <section class="card" id="sbranchcard" hidden>
+      <h2>1차 지경별 립수</h2>
+      <div class="seg" role="group" aria-label="지경 나누는 방식">
+        <button type="button" data-bmode="auto" aria-pressed="true">자동 나누기</button>
+        <button type="button" data-bmode="manual" aria-pressed="false">직접 그리기</button>
+      </div>
+      <div id="smanual" hidden>
+        <p class="hint">지경마다 주축과 만나는 곳에서 지경 끝 쪽으로 2~4번 탭해 선을 긋고 "이 지경 저장"을 누르세요. 낟알은 가장 가까운 선의 지경으로 들어가요.</p>
+        <div class="seg" role="group" aria-label="탭 동작">
+          <button type="button" data-tap="line" aria-pressed="true">탭: 지경 선 긋기</button>
+          <button type="button" data-tap="grain" aria-pressed="false">탭: 낟알 고치기</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="slinesave" class="primary" type="button">이 지경 저장</button>
+          <button id="slinecancel" type="button">긋던 선 취소</button>
+          <button id="slinepop" type="button">마지막 지경 지우기</button>
+        </div>
+      </div>
+      <p class="hint" id="sbranchnote">아래(이삭목 쪽) 지경부터 1번이에요.</p>
+      <div class="log" id="sbranches"></div>
+    </section>
+
+    <section class="card">
+      <h2>종자 개수 기록</h2>
+      <div class="row">
+        <input type="text" id="slabel" placeholder="이름 (예: 자원번호 반복1)" maxlength="40">
+        <button id="ssave" class="primary" type="button">기록 저장</button>
+      </div>
+      <div class="log" id="slog"></div>
+      <div class="row">
+        <button id="scopy" type="button">CSV로 복사</button>
+        <button id="sclearlog" type="button">기록 모두 지우기</button>
+      </div>
+      <p class="hint" id="slogmsg">기록은 이 기기에만 저장돼요.</p>
+    </section>
+
+    <details>
+      <summary>촬영 요령과 정확도</summary>
+      <ul>
+        <li>개별 종자 세기: 쟁반이나 종이 위에 종자를 한 겹으로 펼쳐 바로 위에서 찍으세요. 흰색·회색 쟁반, 파란 바탕, 검은 바탕 모두 쓸 수 있어요.</li>
+        <li>붙어 있는 종자는 모양과 넓이로 나눠 세지만, 위로 쌓인 종자는 가려져서 적게 세요.</li>
+        <li>사진 가장자리에 걸린 물체(쟁반 너머 책상 등)는 빼고 세요. 종자가 가장자리에 걸리면 그 종자도 빠지니 가운데로 모아 찍으세요.</li>
+        <li>종자 크기는 사진마다 새로 재기 때문에 품종이나 촬영 거리가 달라도 따로 맞출 필요가 없어요.</li>
+        <li>조곡 4장(43·82·58·88개)을 손으로 센 값과 비교하면 자동 값은 −2%~+7% 차이였어요(46·80·60·91개).</li>
+      </ul>
+    </details>
+  </section>
 </main>
 
 <script>
@@ -1179,15 +1258,16 @@ function watershed(s, markers, m, W, H) {
   return lab;
 }
 
-(function () {
+function makeCounter(pre, fixedMode) {
   const WORK = 1800;           // working long side; counting rule was tuned at this size
   const BASE_MD = 7;           // grain spacing at WORK size
-  const GSTORE = 'rice-grain-count-log';
+  const GSTORE = fixedMode === 'loose' ? 'rice-seed-count-log' : 'rice-grain-count-log';
+  const root = document.getElementById(fixedMode === 'loose' ? 'tab-seed' : 'tab-grain');
   const PAL = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00b8d4', '#f032e6', '#9bd30f',
                '#008080', '#9a6324', '#800000', '#000075', '#ff69b4', '#ffc400', '#00a86b', '#6d4c41', '#1e90ff', '#7b1fa2'];
-  const view = document.getElementById('gview');
+  const $ = id => document.getElementById(id.charAt(0) === 'g' ? pre + id.slice(1) : id);
+  const view = $('gview');
   const ctx = view.getContext('2d', { willReadFrequently: true });
-  const $ = id => document.getElementById(id);
 
   let photo = null, prep = null, split = null;
   let auto = [];               // [{x,y,off}]
@@ -1196,7 +1276,7 @@ function watershed(s, markers, m, W, H) {
   let dropped = 0;             // auto dots removed as non-grain
   let zoom = 1, busy = false;
   let W = 0, H = 0, ox = 0, oy = 0;
-  let bmode = 'auto', tapMode = 'line', gmode = 'panicle', lastImg = null, lastName = '', reloadImage = null;
+  let bmode = 'auto', tapMode = 'line', gmode = fixedMode, lastImg = null, lastName = '', reloadImage = null;
   let lines = [], drawing = [];  // manual branch lines (work coords)
   const work = document.createElement('canvas');
   const wctx = work.getContext('2d', { willReadFrequently: true });
@@ -1353,7 +1433,7 @@ function watershed(s, markers, m, W, H) {
         if (gmode === 'loose') draw(); else recount();
         $('gstatus').textContent = prep.area
           ? '다 셌어요. 확대해서 빠지거나 잘못 찍힌 점을 탭으로 고치세요.'
-          : '낟알로 보이는 부분을 찾지 못했어요. 파란 바탕이나 검은 바탕 위에서 찍은 사진인지 확인해 주세요.';
+          : (gmode === 'loose' ? '종자로 보이는 부분을 찾지 못했어요. 종자가 바탕과 색이 구분되는지 확인해 주세요.' : '낟알로 보이는 부분을 찾지 못했어요. 파란 바탕이나 검은 바탕 위에서 찍은 사진인지 확인해 주세요.');
       } catch (e) {
         $('gstatus').textContent = '계산 중 문제가 생겼어요. 사진을 다시 골라 주세요.';
       }
@@ -1415,13 +1495,13 @@ function watershed(s, markers, m, W, H) {
   // manual branch lines
   function setBmode(m) {
     bmode = m;
-    document.querySelectorAll('[data-bmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bmode === m)));
+    root.querySelectorAll('[data-bmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bmode === m)));
     $('gmanual').hidden = m !== 'manual';
     updateTapHint(); draw();
   }
   function setTap(t) {
     tapMode = t;
-    document.querySelectorAll('[data-tap]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tap === t)));
+    root.querySelectorAll('[data-tap]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tap === t)));
     updateTapHint();
   }
   function updateTapHint() {
@@ -1429,8 +1509,8 @@ function watershed(s, markers, m, W, H) {
       ? '지금은 탭하면 지경 선의 점이 찍혀요. 낟알을 고치려면 아래 "탭: 낟알 고치기"를 누르세요.'
       : '빠진 낟알은 그 자리를 탭하면 더해지고(노란 테두리 점), 잘못 찍힌 점을 탭하면 빠져요. 확대한 뒤 밀어서 옮겨 가며 고치면 쉬워요.';
   }
-  document.querySelectorAll('[data-bmode]').forEach(b => b.addEventListener('click', () => setBmode(b.dataset.bmode)));
-  document.querySelectorAll('[data-tap]').forEach(b => b.addEventListener('click', () => setTap(b.dataset.tap)));
+  root.querySelectorAll('[data-bmode]').forEach(b => b.addEventListener('click', () => setBmode(b.dataset.bmode)));
+  root.querySelectorAll('[data-tap]').forEach(b => b.addEventListener('click', () => setTap(b.dataset.tap)));
   $('glinesave').addEventListener('click', () => {
     if (drawing.length < 2) { $('gstatus').textContent = '지경 선은 두 번 이상 탭해서 그어 주세요.'; return; }
     lines.push(drawing); history.push({ t: 'line', pts: drawing }); drawing = [];
@@ -1441,7 +1521,7 @@ function watershed(s, markers, m, W, H) {
 
   function setGmode(m) {
     gmode = m;
-    document.querySelectorAll('[data-gmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gmode === m)));
+    root.querySelectorAll('[data-gmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gmode === m)));
     $('gbranchcard').hidden = m === 'loose';
     $('gsensbox').hidden = $('gsenshint').hidden = m === 'loose';
     if (m === 'loose' && bmode === 'manual') setBmode('auto');
@@ -1450,17 +1530,17 @@ function watershed(s, markers, m, W, H) {
       : '파란 바탕이나 검은 바탕 위에 이삭을 펼쳐서 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.';
     if (lastImg && reloadImage) reloadImage();
   }
-  document.querySelectorAll('[data-gmode]').forEach(b => b.addEventListener('click', () => setGmode(b.dataset.gmode)));
+  root.querySelectorAll('[data-gmode]').forEach(b => b.addEventListener('click', () => setGmode(b.dataset.gmode)));
   $('gsens').addEventListener('change', () => { if (gmode === 'panicle') recount(); });
   $('gmask').addEventListener('change', draw);
 
-  document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+  root.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
     const st = $('gstage');
     const cx = (st.scrollLeft + st.clientWidth / 2) / st.scrollWidth, cy = (st.scrollTop + st.clientHeight / 2) / st.scrollHeight;
     zoom = +b.dataset.zoom;
     view.style.width = (zoom * 100) + '%';
     st.scrollLeft = cx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = cy * st.scrollHeight - st.clientHeight / 2;
-    document.querySelectorAll('[data-zoom]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    root.querySelectorAll('[data-zoom]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
   }));
 
   $('gsaveimg').addEventListener('click', () => {
@@ -1484,6 +1564,11 @@ function watershed(s, markers, m, W, H) {
   function drawLog() {
     const box = $('glog');
     if (!log.length) { box.innerHTML = '<p class="empty">저장한 립수가 여기에 쌓여요.</p>'; return; }
+    if (gmode === 'loose') {
+      box.innerHTML = '<table><thead><tr><th>이름</th><th>종자 수</th><th>자동</th><th>수정</th><th>시각</th><th></th></tr></thead><tbody>' +
+        log.map((r, i) => '<tr><td></td><td class="num">' + r.total + '</td><td class="num">' + r.auto + '</td><td class="num">+' + r.add + ' −' + r.off +
+          '</td><td class="num">' + r.time + '</td><td><button type="button" data-gdel="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('') + '</tbody></table>';
+    } else
     box.innerHTML = '<table><thead><tr><th>이름</th><th>립수</th><th>지경 수</th><th>지경별 (아래부터)</th><th>시각</th><th></th></tr></thead><tbody>' +
       log.map((r, i) => '<tr><td></td><td class="num">' + r.total + '</td><td class="num">' + ((r.branches || []).length || '–') +
         '</td><td class="num">' + (r.branches || []).join(' ') + '</td><td class="num">' + r.time +
@@ -1496,7 +1581,7 @@ function watershed(s, markers, m, W, H) {
   $('gsave').addEventListener('click', () => {
     if (!photo || !prep) { msg('저장할 값이 없어요. 먼저 이삭 사진을 고르세요.'); return; }
     const c = counts(), d = new Date(), A = assign(), per = branchTable(A);
-    log.unshift({ label: $('glabel').value.trim() || ('이삭 ' + (log.length + 1)), total: c.total, auto: c.auto, add: c.add, off: c.off,
+    log.unshift({ label: $('glabel').value.trim() || ((gmode === 'loose' ? '종자 ' : '이삭 ') + (log.length + 1)), total: c.total, auto: c.auto, add: c.add, off: c.off,
       sens: +$('gsens').value, bmode: gmode === 'loose' ? 'loose' : bmode, branches: per.slice(1), unassigned: per[0],
       time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) });
     msg(saveLog() ? '저장했어요. 기록은 이 기기에만 남아요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
@@ -1513,7 +1598,9 @@ function watershed(s, markers, m, W, H) {
   $('gcopy').addEventListener('click', () => {
     if (!log.length) { msg('복사할 기록이 없어요.'); return; }
     const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-    const csv = ['이름,립수,자동,더함,뺌,나누기정도,방식,1차지경수,지경별립수(아래부터),지경미배정,시각'].concat(log.map(r =>
+    const csv = gmode === 'loose'
+      ? ['이름,종자수,자동,더함,뺌,시각'].concat(log.map(r => [q(r.label), r.total, r.auto, r.add, r.off, r.time].join(','))).join('\n')
+      : ['이름,립수,자동,더함,뺌,나누기정도,방식,1차지경수,지경별립수(아래부터),지경미배정,시각'].concat(log.map(r =>
       [q(r.label), r.total, r.auto, r.add, r.off, r.sens, r.bmode === 'loose' ? '흩은낟알' : (r.bmode === 'manual' ? '이삭-지경직접' : '이삭-지경자동'), (r.branches || []).length,
        q((r.branches || []).join('|')), r.unassigned || 0, r.time].join(','))).join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText)
@@ -1522,15 +1609,18 @@ function watershed(s, markers, m, W, H) {
   });
 
   drawLog();
-})();
+}
+makeCounter('g', 'panicle');
+makeCounter('s', 'loose');
 
 (function () {
   const ledes = {
     leaf: '벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.',
-    grain: '이삭에 달린 낟알이나 흩어 놓은 낟알 사진에서 낟알 수를 자동으로 세고, 탭으로 고칠 수 있어요.'
+    grain: '파란·검은 바탕에 펼쳐 찍은 이삭 사진에서 립수와 1차 지경별 립수를 세요. 이삭 특성 조사 항목은 계속 추가될 예정이에요.',
+    seed: '한 겹으로 펼친 종자 사진에서 종자를 하나씩 찾아 개수를 세고, 탭으로 고칠 수 있어요.'
   };
   function show(which) {
-    ['leaf', 'grain'].forEach(k => {
+    ['leaf', 'grain', 'seed'].forEach(k => {
       document.getElementById('tab-' + k).hidden = k !== which;
       document.getElementById('t-' + k).setAttribute('aria-selected', String(k === which));
     });
@@ -1539,8 +1629,9 @@ function watershed(s, markers, m, W, H) {
   }
   document.getElementById('t-leaf').addEventListener('click', () => show('leaf'));
   document.getElementById('t-grain').addEventListener('click', () => show('grain'));
+  document.getElementById('t-seed').addEventListener('click', () => show('seed'));
   let t = 'leaf'; try { t = localStorage.getItem('rice-app-tab') || 'leaf'; } catch (e) {}
-  show(t === 'grain' ? 'grain' : 'leaf');
+  show(['grain', 'seed'].includes(t) ? t : 'leaf');
 })();
 </script>
 <script>
