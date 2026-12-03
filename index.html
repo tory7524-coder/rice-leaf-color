@@ -100,13 +100,13 @@ details ul { padding-left: 1.1em; margin: 8px 0 0; display: grid; gap: 4px; }
 .delta { font-weight: 700; font-size: 1.05rem; }
 .delta.darker { color: var(--accent); }
 .delta.lighter { color: var(--warn); }
-.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.tabs button { border: 0; border-radius: 0; padding: 12px 6px; font-weight: 500; background: var(--surface); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tabs button { border: 0; border-radius: 0; padding: 12px 2px; font-size: 0.9rem; white-space: nowrap; font-weight: 500; background: var(--surface); }
 .tabs button + button { border-left: 1px solid var(--line); }
 .tabs button[aria-selected="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
 .tabpane { display: grid; gap: 18px; }
 .gstage { overflow: auto; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); max-height: 75vh; -webkit-overflow-scrolling: touch; }
-canvas#gview { display: block; width: 100%; max-width: none; height: auto; touch-action: manipulation; }
+.gstage canvas { display: block; width: 100%; max-width: none; height: auto; touch-action: manipulation; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; padding: 9px 14px; }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -117,6 +117,11 @@ canvas#gview { display: block; width: 100%; max-width: none; height: auto; touch
 .slider input { width: 100%; accent-color: var(--accent); }
 .slider .ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
 button:disabled { opacity: 0.45; cursor: default; }
+.idrow { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.idrow label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.idrow input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 100%; min-width: 0; }
+#tab-grain > .seg { display: flex; }
+#tab-grain > .seg button { flex: 1; }
 .beta { display: inline-block; vertical-align: middle; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); letter-spacing: 0; }
 .ver { font-size: 0.75rem; color: var(--muted); text-align: center; }
 @media (prefers-reduced-motion: no-preference) { .pin { transition: left 0.25s ease; } }
@@ -131,16 +136,20 @@ button:disabled { opacity: 0.45; cursor: default; }
   </header>
 
   <div class="tabs" role="tablist" aria-label="측정 종류">
-    <button type="button" role="tab" id="t-leaf" aria-selected="true" aria-controls="tab-leaf">잎색 (DGCI)</button>
-    <button type="button" role="tab" id="t-grain" aria-selected="false" aria-controls="tab-grain">이삭 조사</button>
+    <button type="button" role="tab" id="t-leaf" aria-selected="true" aria-controls="tab-leaf">잎색</button>
+    <button type="button" role="tab" id="t-grain" aria-selected="false" aria-controls="tab-grain">개별 이삭</button>
     <button type="button" role="tab" id="t-seed" aria-selected="false" aria-controls="tab-seed">종자 개수</button>
+    <button type="button" role="tab" id="t-angle" aria-selected="false" aria-controls="tab-angle">각도</button>
   </div>
 
   <section id="tab-leaf" class="tabpane">
 
   <div class="row">
-    <label class="filebtn primary" for="photo">사진 찍기·고르기
+    <label class="filebtn primary" for="photo">카메라로 찍기
       <input id="photo" type="file" accept="image/*" capture="environment">
+    </label>
+    <label class="filebtn" for="photo2">갤러리에서 고르기
+      <input id="photo2" type="file" accept="image/*">
     </label>
     <button id="example" type="button">예시 사진</button>
   </div>
@@ -199,8 +208,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 
   <section class="card">
     <h2>측정 기록</h2>
+    <div class="idrow">
+      <label>자원번호 <input type="text" id="acc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
+      <label>반복 <input type="number" id="rep" min="1" step="1" value="1" inputmode="numeric"></label>
+    </div>
+    <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
     <div class="row">
-      <input type="text" id="label" placeholder="이름 (예: 1번 포장 지엽)" maxlength="40">
+      <input type="text" id="label" placeholder="메모 (선택, 예: 지엽)" maxlength="40">
       <button id="save" class="primary" type="button">기록 저장</button>
     </div>
     <div class="log" id="log"></div>
@@ -226,9 +240,17 @@ button:disabled { opacity: 0.45; cursor: default; }
   </section>
 
   <section id="tab-grain" class="tabpane" hidden>
+    <div class="seg" role="group" aria-label="개별 이삭 조사 항목">
+      <button type="button" data-pmode="count" aria-pressed="true">립수·지경</button>
+      <button type="button" data-pmode="shape" aria-pressed="false">립형 (한 립)</button>
+    </div>
+    <div id="gcountpane" class="tabpane">
     <div class="row">
-      <label class="filebtn primary" for="gphoto">이삭 사진 찍기·고르기
+      <label class="filebtn primary" for="gphoto">카메라로 찍기
         <input id="gphoto" type="file" accept="image/*" capture="environment">
+      </label>
+      <label class="filebtn" for="ggallery">갤러리에서 고르기
+        <input id="ggallery" type="file" accept="image/*">
       </label>
       <button id="gsaveimg" type="button" disabled>점 찍힌 사진 저장</button>
     </div>
@@ -262,6 +284,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       <p class="hint" id="gsenshint">나누기 정도를 바꾸면 자동으로 다시 세고, 탭으로 고친 내용은 초기화돼요.</p>
     </section>
 
+
     <section class="card" id="gbranchcard">
       <h2>1차 지경별 립수</h2>
       <div class="seg" role="group" aria-label="지경 나누는 방식">
@@ -286,8 +309,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 
     <section class="card">
       <h2>립수 기록</h2>
+      <div class="idrow">
+        <label>자원번호 <input type="text" id="gacc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
+        <label>반복 <input type="number" id="grep" min="1" step="1" value="1" inputmode="numeric"></label>
+      </div>
+      <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
       <div class="row">
-        <input type="text" id="glabel" placeholder="이름 (예: 1번 계통 이삭 1)" maxlength="40">
+        <input type="text" id="glabel" placeholder="메모 (선택)" maxlength="40">
         <button id="gsave" class="primary" type="button">기록 저장</button>
       </div>
       <div class="log" id="glog"></div>
@@ -308,12 +336,80 @@ button:disabled { opacity: 0.45; cursor: default; }
         <li>2차 지경은 1차 지경에 합쳐서 세요.</li>
       </ul>
     </details>
+    </div>
+    <div id="hpane" class="tabpane" hidden>
+      <div class="row">
+        <label class="filebtn primary" for="hphoto">카메라로 찍기
+          <input id="hphoto" type="file" accept="image/*" capture="environment">
+        </label>
+        <label class="filebtn" for="hgallery">갤러리에서 고르기
+          <input id="hgallery" type="file" accept="image/*">
+        </label>
+      </div>
+      <p class="hint" id="hstatus">자와 낟알 한 립을 같이 놓고 바로 위에서 찍은 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
+      <div class="gstage" id="hstage">
+        <canvas id="hview" width="900" height="600" aria-label="립형을 재는 낟알 사진"></canvas>
+      </div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="확대">
+          <button type="button" data-hzoom="1" aria-pressed="true">1×</button>
+          <button type="button" data-hzoom="2" aria-pressed="false">2×</button>
+          <button type="button" data-hzoom="3" aria-pressed="false">3×</button>
+        </div>
+        <button id="hrescale" type="button">1cm 다시 지정</button>
+      </div>
+      <p class="hint" id="hstep">사진을 고르면 순서를 안내할게요.</p>
+
+      <section class="card" aria-live="polite">
+        <h2>립형 (한 립)</h2>
+        <dl>
+          <div><dt>립장 (mm)</dt><dd id="hlen">–</dd></div>
+          <div><dt>립폭 (mm)</dt><dd id="hwid">–</dd></div>
+          <div><dt>장폭비</dt><dd id="hratio">–</dd></div>
+          <div><dt>1 cm</dt><dd id="hscale">–</dd></div>
+        </dl>
+        <p class="warn" id="hwarn" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>립형 기록</h2>
+        <div class="idrow">
+          <label>자원번호 <input type="text" id="hacc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
+          <label>반복 <input type="number" id="hrep" min="1" step="1" value="1" inputmode="numeric"></label>
+        </div>
+        <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
+        <div class="row">
+          <input type="text" id="hlabel" placeholder="메모 (선택)" maxlength="40">
+          <button id="hsave" class="primary" type="button">기록 저장</button>
+        </div>
+        <div class="log" id="hlog"></div>
+        <div class="row">
+          <button id="hcopy" type="button">CSV로 복사</button>
+          <button id="hclearlog" type="button">기록 모두 지우기</button>
+        </div>
+        <p class="hint" id="hlogmsg">기록은 이 기기에만 저장돼요.</p>
+      </section>
+
+      <details>
+        <summary>측정 요령</summary>
+        <ul>
+          <li>자(눈금이 잘 보이는 것)와 낟알 한 립을 같은 높이에 나란히 놓고, 바로 위에서 찍으세요. 비스듬히 찍으면 길이가 틀어져요.</li>
+          <li>낟알과 색이 다른 바탕(흰 종이, 파란·검은 바탕)이 좋아요. 자는 낟알과 닿지 않게 두세요.</li>
+          <li>1cm는 눈금 두 곳(예: 1 cm와 2 cm)을 확대해서 정확히 탭할수록 정확해요. 10 cm 같은 긴 구간을 쓰고 싶으면 알려 주세요.</li>
+          <li>립장은 낟알의 가장 긴 방향, 립폭은 그와 직각 방향의 길이예요. 까락이 있으면 립장에 포함될 수 있어요.</li>
+          <li>지금은 시험 기능이에요. 버니어캘리퍼스로 잰 값과 몇 립 비교해 보고 써 주세요.</li>
+        </ul>
+      </details>
+    </div>
   </section>
 
   <section id="tab-seed" class="tabpane" hidden>
     <div class="row">
-      <label class="filebtn primary" for="sphoto">종자 사진 찍기·고르기
+      <label class="filebtn primary" for="sphoto">카메라로 찍기
         <input id="sphoto" type="file" accept="image/*" capture="environment">
+      </label>
+      <label class="filebtn" for="sgallery">갤러리에서 고르기
+        <input id="sgallery" type="file" accept="image/*">
       </label>
       <button id="ssaveimg" type="button" disabled>점 찍힌 사진 저장</button>
     </div>
@@ -347,6 +443,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       <p class="hint" id="ssenshint" hidden>나누기 정도를 바꾸면 자동으로 다시 세고, 탭으로 고친 내용은 초기화돼요.</p>
     </section>
 
+
     <section class="card" id="sbranchcard" hidden>
       <h2>1차 지경별 립수</h2>
       <div class="seg" role="group" aria-label="지경 나누는 방식">
@@ -371,8 +468,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 
     <section class="card">
       <h2>종자 개수 기록</h2>
+      <div class="idrow">
+        <label>자원번호 <input type="text" id="sacc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
+        <label>반복 <input type="number" id="srep" min="1" step="1" value="1" inputmode="numeric"></label>
+      </div>
+      <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요.</p>
       <div class="row">
-        <input type="text" id="slabel" placeholder="이름 (예: 자원번호 반복1)" maxlength="40">
+        <input type="text" id="slabel" placeholder="메모 (선택)" maxlength="40">
         <button id="ssave" class="primary" type="button">기록 저장</button>
       </div>
       <div class="log" id="slog"></div>
@@ -394,9 +496,99 @@ button:disabled { opacity: 0.45; cursor: default; }
       </ul>
     </details>
   </section>
+  <section id="tab-angle" class="tabpane" hidden>
+    <div class="row">
+      <label class="filebtn primary" for="aphoto">카메라로 찍기
+        <input id="aphoto" type="file" accept="image/*" capture="environment">
+      </label>
+      <label class="filebtn" for="agallery">갤러리에서 고르기
+        <input id="agallery" type="file" accept="image/*">
+      </label>
+    </div>
+    <p class="hint" id="astatus">각도를 잴 사진을 고르세요. 사진은 이 폰 안에서만 처리돼요.</p>
+    <div class="gstage" id="astage">
+      <canvas id="aview" width="900" height="600" aria-label="각도를 재는 사진"></canvas>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="확대">
+        <button type="button" data-azoom="1" aria-pressed="true">1×</button>
+        <button type="button" data-azoom="2" aria-pressed="false">2×</button>
+        <button type="button" data-azoom="3" aria-pressed="false">3×</button>
+      </div>
+      <button id="aundo" type="button" disabled>마지막 점 지우기</button>
+      <button id="areset" type="button" disabled>점 모두 지우기</button>
+    </div>
+    <p class="hint" id="astep">① 줄기 위 한 점 → ② 꺾이는 곳(꼭짓점) → ③ 잎 위 한 점 순서로 탭하세요. 세 점을 찍은 뒤에 탭하면 가장 가까운 점이 그 자리로 옮겨져요.</p>
+
+    <section class="card" aria-live="polite">
+      <div>
+        <div class="biglabel">각도 (① - ② - ③)</div>
+        <div class="big" id="aval">–</div>
+      </div>
+      <p class="hint" id="aextra">꼭짓점 ②에서 ①쪽 선과 ③쪽 선 사이의 각이에요.</p>
+    </section>
+
+    <section class="card">
+      <h2>각도 기록</h2>
+      <div class="idrow">
+        <label>자원번호 <input type="text" id="aacc" placeholder="예: IT123456" maxlength="40" autocomplete="off"></label>
+        <label>반복 <input type="number" id="arep" min="1" step="1" value="1" inputmode="numeric"></label>
+      </div>
+      <p class="hint">저장할 때마다 반복 번호가 1씩 올라가고, 자원번호를 바꾸면 1부터 다시 시작해요. 한 사진에서 여러 잎을 차례로 재고 저장해도 돼요.</p>
+      <div class="row">
+        <input type="text" id="alabel" placeholder="메모 (선택, 예: 지엽)" maxlength="40">
+        <button id="asave" class="primary" type="button">기록 저장</button>
+      </div>
+      <div class="log" id="alog"></div>
+      <div class="row">
+        <button id="acopy" type="button">CSV로 복사</button>
+        <button id="aclearlog" type="button">기록 모두 지우기</button>
+      </div>
+      <p class="hint" id="alogmsg">기록은 이 기기에만 저장돼요.</p>
+    </section>
+
+    <details>
+      <summary>촬영 요령</summary>
+      <ul>
+        <li>잎이 펼쳐진 방향과 직각인 옆에서 찍으세요. 잎이 카메라 쪽으로 기울어 있으면 각도가 실제와 다르게 찍혀요.</li>
+        <li>폰을 수직으로 세워서 찍으세요. 폰이 기울면 그만큼 각도가 틀어져요.</li>
+        <li>잎은 휘어지니까 ③을 어디에 찍을지(예: 잎 밑에서 몇 cm) 자원끼리 같게 정해 두세요.</li>
+        <li>배경이 단순할수록(배경판 등) 점을 찍기 쉬워요.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="card" id="backupcard">
+    <h2>기록 백업</h2>
+    <p class="hint">모든 탭의 기록을 파일 하나로 저장하거나, 저장해 둔 파일을 다시 불러와요. 불러오면 지금 기록에 합쳐지고, 같은 기록은 두 번 들어가지 않아요. 폰을 바꾸거나 앱을 다시 설치하기 전에 꼭 백업하세요.</p>
+    <div class="row">
+      <button id="bksave" type="button">백업 파일 저장</button>
+      <label class="filebtn" for="bkload">백업 불러오기
+        <input id="bkload" type="file" accept=".json,application/json">
+      </label>
+    </div>
+    <p class="hint" id="bkmsg"></p>
+  </section>
+  <p class="ver">베타 테스트 버전 0.9 (2026-12-03) · 자동 측정은 시험 단계라, 중요한 값은 확대해서 확인한 뒤 저장하세요.</p>
 </main>
 
 <script>
+// Accession number + repeat: repeat goes up by one on every save, back to 1 when the accession changes.
+function setupIds(acc, rep, key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v) { acc.value = v.acc || ''; rep.value = v.rep || 1; } } catch (e) {}
+  let lastAcc = acc.value.trim();
+  const persist = () => { try { localStorage.setItem(key, JSON.stringify({ acc: acc.value, rep: +rep.value || 1 })); } catch (e) {} };
+  acc.addEventListener('change', () => { if (acc.value.trim() !== lastAcc) { rep.value = 1; lastAcc = acc.value.trim(); } persist(); });
+  rep.addEventListener('change', () => { if (!(parseInt(rep.value) >= 1)) rep.value = 1; persist(); });
+  return {
+    get: () => ({ acc: acc.value.trim(), rep: Math.max(1, parseInt(rep.value) || 1) }),
+    advance: () => { rep.value = Math.max(1, parseInt(rep.value) || 1) + 1; lastAcc = acc.value.trim(); persist(); }
+  };
+}
+function stamp(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + d.toTimeString().slice(0, 5);
+}
+function csvq(s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; }
 (function () {
   const view = document.getElementById('view');
   const ctx = view.getContext('2d', { willReadFrequently: true });
@@ -627,7 +819,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   });
   document.getElementById('clearbase').addEventListener('click', () => setBase(null));
 
-  document.getElementById('photo').addEventListener('change', ev => {
+  const onLeafPhoto = ev => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
     const url = URL.createObjectURL(f);
@@ -644,23 +836,26 @@ button:disabled { opacity: 0.45; cursor: default; }
     };
     im.src = url;
     ev.target.value = '';
-  });
+  };
+  document.getElementById('photo').addEventListener('change', onLeafPhoto);
+  document.getElementById('photo2').addEventListener('change', onLeafPhoto);
   document.getElementById('example').addEventListener('click', () => setImage(drawExample, 800, 560, true));
 
   // Saved log (this device only)
   function loadLog() { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { return []; } }
   function saveLog(list) { try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (e) { return false; } }
   let log = loadLog();
+  const ids = setupIds(document.getElementById('acc'), document.getElementById('rep'), 'rice-ids-leaf');
 
   function drawLog() {
     const box = document.getElementById('log');
     if (!log.length) { box.innerHTML = '<p class="empty">저장한 측정이 여기에 쌓여요. 같은 조명에서 찍은 잎끼리 DGCI를 비교해 보세요.</p>'; return; }
     const rows = log.map((r, i) =>
-      '<tr><td><span class="dot" style="background:' + r.hex + '"></span></td><td></td>' +
+      '<tr><td><span class="dot" style="background:' + r.hex + '"></span></td><td></td><td class="num">' + (r.rep || '') + '</td><td></td>' +
       '<td class="num">' + r.dgci.toFixed(3) + '</td><td class="num">' + deltaCell(r) + '</td><td>' + (r.wb ? '예' : '아니요') + '</td>' +
       '<td class="num">' + r.time + '</td><td><button type="button" data-base="' + i + '">기준으로</button> <button type="button" data-del="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('');
-    box.innerHTML = '<table><thead><tr><th></th><th>이름</th><th>DGCI</th><th>기준 대비</th><th>흰색 보정</th><th>시각</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
-    box.querySelectorAll('tbody tr').forEach((tr, i) => { tr.children[1].textContent = log[i].label; });
+    box.innerHTML = '<table><thead><tr><th></th><th>자원번호</th><th>반복</th><th>메모</th><th>DGCI</th><th>기준 대비</th><th>흰색 보정</th><th>시각</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    box.querySelectorAll('tbody tr').forEach((tr, i) => { tr.children[1].textContent = log[i].acc || ''; tr.children[3].textContent = log[i].label; });
     box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
       log.splice(+b.dataset.del, 1); saveLog(log); drawLog();
     }));
@@ -676,12 +871,14 @@ button:disabled { opacity: 0.45; cursor: default; }
   document.getElementById('save').addEventListener('click', () => {
     if (!last) { msg('저장할 측정값이 없어요. 먼저 잎을 측정하세요.'); return; }
     const d = new Date();
-    const label = document.getElementById('label').value.trim() || ('측정 ' + (log.length + 1)) + (isExample ? ' (예시)' : '');
-    log.unshift({ label, dgci: last.dgci, hex: hex(last.R, last.G, last.B),
+    const label = document.getElementById('label').value.trim() + (isExample ? ' (예시)' : '');
+    const id = ids.get();
+    log.unshift({ acc: id.acc, rep: id.rep, date: stamp(d), label, dgci: last.dgci, hex: hex(last.R, last.G, last.B),
       rgb: [last.R, last.G, last.B].map(Math.round), wb: !!white,
       base: base ? { label: base.label, dgci: base.dgci } : null,
       time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) });
-    msg(saveLog(log) ? '저장했어요. 기록은 이 기기에만 남아요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    msg(saveLog(log) ? '저장했어요 (' + (id.acc || '자원번호 없음') + ' 반복 ' + id.rep + '). 기록은 이 기기에만 남아요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    ids.advance();
     document.getElementById('label').value = '';
     drawLog();
   });
@@ -695,9 +892,9 @@ button:disabled { opacity: 0.45; cursor: default; }
   document.getElementById('copy').addEventListener('click', () => {
     if (!log.length) { msg('복사할 기록이 없어요.'); return; }
     const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-    const csv = ['이름,DGCI,R,G,B,흰색보정,시각,기준이름,기준DGCI,기준대비ΔDGCI,기준대비변화율%'].concat(log.map(r => {
+    const csv = ['자원번호,반복,메모,DGCI,R,G,B,흰색보정,날짜시각,기준이름,기준DGCI,기준대비ΔDGCI,기준대비변화율%'].concat(log.map(r => {
       const b = r.base, d = b ? r.dgci - b.dgci : 0;
-      return [q(r.label), r.dgci.toFixed(4), r.rgb[0], r.rgb[1], r.rgb[2], r.wb ? 'Y' : 'N', r.time,
+      return [q(r.acc || ''), r.rep || '', q(r.label), r.dgci.toFixed(4), r.rgb[0], r.rgb[1], r.rgb[2], r.wb ? 'Y' : 'N', r.date || r.time,
         b ? q(b.label) : '', b ? b.dgci.toFixed(4) : '', b ? d.toFixed(4) : '', b && b.dgci ? (d / b.dgci * 100).toFixed(2) : ''].join(',');
     })).join('\n');
     const done = () => msg('CSV를 복사했어요. 엑셀이나 메모에 붙여넣기 하세요.');
@@ -1278,6 +1475,8 @@ function makeCounter(pre, fixedMode) {
   let W = 0, H = 0, ox = 0, oy = 0;
   let bmode = 'auto', tapMode = 'line', gmode = fixedMode, lastImg = null, lastName = '', reloadImage = null;
   let lines = [], drawing = [];  // manual branch lines (work coords)
+  let scaleMode = false, scalePts = [], pxPerCm = null, sMap = null, shapes = [], shapeTimer = 0;
+  const hasShape = !!$('gshapecard');
   const work = document.createElement('canvas');
   const wctx = work.getContext('2d', { willReadFrequently: true });
 
@@ -1315,8 +1514,9 @@ function makeCounter(pre, fixedMode) {
     return per;
   }
 
-  function draw() {
+  function draw(keepShapes) {
     if (!photo) return;
+    if (!keepShapes) scheduleShapes();
     if ($('gmask').checked && prep) {
       const out = ctx.createImageData(W, H), o = out.data, d = photo.data, m = prep.mask;
       for (let i = 0, j = 0; i < m.length; i++, j += 4) {
@@ -1365,6 +1565,16 @@ function makeCounter(pre, fixedMode) {
       }
     }
 
+    // grain length lines and the 1 cm line
+    if (pxPerCm && shapes.length) {
+      ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = Math.max(1.5, r * 0.35);
+      for (const o of shapes) { ctx.beginPath(); ctx.moveTo(o.x1 - ox, o.y1 - oy); ctx.lineTo(o.x2 - ox, o.y2 - oy); ctx.stroke(); }
+    }
+    if (scalePts.length) {
+      ctx.strokeStyle = '#ffd400'; ctx.fillStyle = '#ffd400'; ctx.lineWidth = Math.max(2, r * 0.5);
+      ctx.beginPath(); scalePts.forEach((p, i) => i ? ctx.lineTo(p.x - ox, p.y - oy) : ctx.moveTo(p.x - ox, p.y - oy)); ctx.stroke();
+      for (const p of scalePts) { ctx.beginPath(); ctx.arc(p.x - ox, p.y - oy, r * 0.9, 0, Math.PI * 2); ctx.fill(); }
+    }
     const c = counts();
     $('gcount').textContent = c.total.toLocaleString();
     $('gdetail').textContent = '자동 ' + c.auto + ' · 더함 ' + c.add + ' · 뺌 ' + c.off + (dropped ? ' · 낟알 아님으로 자동 제외 ' + dropped : '');
@@ -1392,6 +1602,83 @@ function makeCounter(pre, fixedMode) {
     $('gbranchnote').textContent = '1차 지경 ' + A.n + '개 · 아래(이삭목 쪽) 지경부터 1번이에요.';
   }
 
+
+
+  // ---- grain length / width -------------------------------------------------------------
+  // Each live dot gets the patch of grain pixels around it (watershed on the smoothed distance
+  // map). A patch counts as one clean grain when its area is near the typical patch and it fills
+  // its own ellipse well (not two grains, not a grain plus a branch). Length and width are the
+  // extents along and across the patch's long axis.
+  function measureShapes() {
+    shapes = [];
+    if (!prep || !pxPerCm) return;
+    const dots = liveDots(); if (!dots.length) return;
+    const N = W * H, m = prep.mask, mk = new Int32Array(N);
+    if (!sMap) sMap = gauss(edt(m, W, H), W, H, Math.max(0.8, 1.5 * scale()));
+    dots.forEach((p, i) => { const x = Math.round(p.x), y = Math.round(p.y); if (x >= 0 && y >= 0 && x < W && y < H && m[y * W + x]) mk[y * W + x] = i + 1; });
+    const ws = watershed(sMap, mk, m, W, H), n = dots.length + 1;
+    const A = new Float64Array(n), sx = new Float64Array(n), sy = new Float64Array(n), sxx = new Float64Array(n), syy = new Float64Array(n), sxy = new Float64Array(n), edge = new Uint8Array(n);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = ws[y * W + x]; if (!r) continue;
+      A[r]++; sx[r] += x; sy[r] += y; sxx[r] += x * x; syy[r] += y * y; sxy[r] += x * y; if (x < 2 || y < 2 || x > W - 3 || y > H - 3) edge[r] = 1; }
+    const ux = new Float64Array(n), uy = new Float64Array(n), mx = new Float64Array(n), my = new Float64Array(n);
+    const lo1 = new Float64Array(n).fill(1e9), hi1 = new Float64Array(n).fill(-1e9), lo2 = new Float64Array(n).fill(1e9), hi2 = new Float64Array(n).fill(-1e9);
+    for (let r = 1; r < n; r++) { if (!A[r]) continue; mx[r] = sx[r] / A[r]; my[r] = sy[r] / A[r];
+      const cxx = sxx[r] / A[r] - mx[r] ** 2, cyy = syy[r] / A[r] - my[r] ** 2, cxy = sxy[r] / A[r] - mx[r] * my[r];
+      const a = 0.5 * Math.atan2(2 * cxy, cxx - cyy); ux[r] = Math.cos(a); uy[r] = Math.sin(a); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = ws[y * W + x]; if (!r) continue;
+      const dx = x - mx[r], dy = y - my[r], p1 = dx * ux[r] + dy * uy[r], p2 = -dx * uy[r] + dy * ux[r];
+      if (p1 < lo1[r]) lo1[r] = p1; if (p1 > hi1[r]) hi1[r] = p1; if (p2 < lo2[r]) lo2[r] = p2; if (p2 > hi2[r]) hi2[r] = p2; }
+    const areas = []; for (let r = 1; r < n; r++) if (A[r]) areas.push(A[r]);
+    areas.sort((a, b) => a - b); const med = areas[areas.length >> 1] || 1;
+    // on a panicle, use only grains whose whole patch of grain pixels holds this one dot:
+    // grains touching a neighbour get cut by the split and read short
+    let solo = null;
+    if (gmode !== 'loose') {
+      const comp = labelComps(m, W, H, 8), dotsIn = new Int32Array(comp.n + 1);
+      dots.forEach(p => { const x = Math.round(p.x), y = Math.round(p.y); if (x >= 0 && y >= 0 && x < W && y < H) { const c = comp.lab[y * W + x]; if (c) dotsIn[c]++; } });
+      solo = new Uint8Array(n);
+      dots.forEach((p, i) => { const x = Math.round(p.x), y = Math.round(p.y); if (x >= 0 && y >= 0 && x < W && y < H) { const c = comp.lab[y * W + x]; if (c && dotsIn[c] === 1) solo[i + 1] = 1; } });
+    }
+    for (let r = 1; r < n; r++) {
+      if (!A[r] || edge[r] || (solo && !solo[r])) continue;
+      const L = hi1[r] - lo1[r] + 1, Wd = hi2[r] - lo2[r] + 1;
+      if ((!solo && (A[r] < 0.6 * med || A[r] > 1.6 * med)) || Wd < 3) continue;
+      const fill = A[r] / (Math.PI / 4 * L * Wd);          // 1 for a perfect ellipse
+      if (fill < 0.75 || fill > 1.3 || L / Wd > 7) continue;
+      const c1 = (lo1[r] + hi1[r]) / 2;
+      shapes.push({ len: L, wid: Wd, x1: mx[r] + ux[r] * (c1 + L / 2), y1: my[r] + uy[r] * (c1 + L / 2), x2: mx[r] + ux[r] * (c1 - L / 2), y2: my[r] + uy[r] * (c1 - L / 2) });
+    }
+  }
+  function shapeStats() {
+    if (!pxPerCm || !shapes.length) return null;
+    const mm = 10 / pxPerCm, ms = a => { const n = a.length, m0 = a.reduce((x, y) => x + y, 0) / n;
+      return [m0, n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m0) ** 2, 0) / (n - 1)) : 0]; };
+    const [len, lenSd] = ms(shapes.map(o => o.len * mm)), [wid, widSd] = ms(shapes.map(o => o.wid * mm)), [ratio, ratioSd] = ms(shapes.map(o => o.len / o.wid));
+    return { n: shapes.length, len, lenSd, wid, widSd, ratio, ratioSd, pxPerCm };
+  }
+  function showShapes() {
+    if (!hasShape) return;
+    const st = shapeStats();
+    $('gscaleinfo').textContent = scaleMode ? (scalePts.length ? '이제 1cm 떨어진 두 번째 지점을 탭하세요.' : '자에서 눈금 하나(0 cm 등)를 탭하세요.')
+      : (pxPerCm ? '1 cm = ' + pxPerCm.toFixed(1) + ' 픽셀 (노란 선). 낟알 위의 하늘색 선이 잰 길이예요.' : '아직 1cm를 지정하지 않았어요.');
+    $('gscalebtn').textContent = scaleMode ? '지정 중… (취소하려면 누르기)' : '1cm 지정하기';
+    const f = (a, b) => a.toFixed(2) + ' ± ' + b.toFixed(2);
+    $('gshn').textContent = st ? st.n + '개' : '–';
+    $('gshl').textContent = st ? f(st.len, st.lenSd) : '–';
+    $('gshw').textContent = st ? f(st.wid, st.widSd) : '–';
+    $('gshr').textContent = st ? f(st.ratio, st.ratioSd) : '–';
+  }
+  function scheduleShapes() {
+    if (!hasShape) return;
+    clearTimeout(shapeTimer);
+    if (!pxPerCm) { shapes = []; showShapes(); return; }
+    shapeTimer = setTimeout(() => { measureShapes(); draw(true); showShapes(); }, 250);
+  }
+  if (hasShape) $('gscalebtn').addEventListener('click', () => {
+    if (!photo) { $('gstatus').textContent = '먼저 사진을 고르세요.'; return; }
+    scaleMode = !scaleMode; scalePts = []; showShapes(); draw(true);
+  });
+  if (hasShape) $('gscaleclear').addEventListener('click', () => { scaleMode = false; scalePts = []; pxPerCm = null; shapes = []; showShapes(); draw(true); });
 
   function recount() {
     if (!prep) return;
@@ -1441,7 +1728,7 @@ function makeCounter(pre, fixedMode) {
     }, 30);
   }
 
-  $('gphoto').addEventListener('change', ev => {
+  const onPhoto = ev => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
     const url = URL.createObjectURL(f), im = new Image();
@@ -1453,6 +1740,7 @@ function makeCounter(pre, fixedMode) {
       wctx.drawImage(im, 0, 0, W, H);
       photo = wctx.getImageData(0, 0, W, H);
       prep = null; split = null; auto = []; added = []; history = []; ox = oy = 0;
+      scaleMode = false; scalePts = []; pxPerCm = null; sMap = null; shapes = []; showShapes();
       view.width = W; view.height = H; ctx.putImageData(photo, 0, 0);
       if (!$('glabel').value) $('glabel').value = lastName.replace(/\.[^.]+$/, '').slice(0, 40);
       analyse();
@@ -1461,13 +1749,25 @@ function makeCounter(pre, fixedMode) {
     im.onerror = () => { $('gstatus').textContent = '이 사진 형식을 열 수 없어요. JPG나 PNG로 다시 골라 주세요.'; };
     im.src = url;
     ev.target.value = '';
-  });
+  };
+  $('gphoto').addEventListener('change', onPhoto);
+  $('ggallery').addEventListener('change', onPhoto);
 
   view.addEventListener('click', ev => {
     if (!photo || busy) return;
     const rect = view.getBoundingClientRect();
     const x = (ev.clientX - rect.left) * view.width / rect.width + ox;
     const y = (ev.clientY - rect.top) * view.height / rect.height + oy;
+    if (scaleMode) {
+      if (scalePts.length >= 2) scalePts = [];
+      scalePts.push({ x, y });
+      if (scalePts.length === 2) {
+        const d = Math.hypot(scalePts[1].x - scalePts[0].x, scalePts[1].y - scalePts[0].y);
+        if (d < 5) { scalePts = [scalePts[0]]; return; }
+        pxPerCm = d; scaleMode = false; scheduleShapes();
+      }
+      showShapes(); draw(true); return;
+    }
     if (bmode === 'manual' && tapMode === 'line') {
       drawing.push({ x, y }); history.push({ t: 'pt' }); draw(); return;
     }
@@ -1559,32 +1859,35 @@ function makeCounter(pre, fixedMode) {
   function loadLog() { try { return JSON.parse(localStorage.getItem(GSTORE) || '[]'); } catch (e) { return []; } }
   function saveLog() { try { localStorage.setItem(GSTORE, JSON.stringify(log)); return true; } catch (e) { return false; } }
   let log = loadLog();
+  const ids = setupIds($('gacc'), $('grep'), 'rice-ids-' + fixedMode);
   const msg = t => { $('glogmsg').textContent = t; };
 
   function drawLog() {
     const box = $('glog');
     if (!log.length) { box.innerHTML = '<p class="empty">저장한 립수가 여기에 쌓여요.</p>'; return; }
     if (gmode === 'loose') {
-      box.innerHTML = '<table><thead><tr><th>이름</th><th>종자 수</th><th>자동</th><th>수정</th><th>시각</th><th></th></tr></thead><tbody>' +
-        log.map((r, i) => '<tr><td></td><td class="num">' + r.total + '</td><td class="num">' + r.auto + '</td><td class="num">+' + r.add + ' −' + r.off +
-          '</td><td class="num">' + r.time + '</td><td><button type="button" data-gdel="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('') + '</tbody></table>';
+      box.innerHTML = '<table><thead><tr><th>자원번호</th><th>반복</th><th>종자 수</th><th>자동</th><th>수정</th><th>메모</th><th>시각</th><th></th></tr></thead><tbody>' +
+        log.map((r, i) => '<tr><td></td><td class="num">' + (r.rep || '') + '</td><td class="num">' + r.total + '</td><td class="num">' + r.auto +
+          '</td><td class="num">+' + r.add + ' −' + r.off + '</td><td></td><td class="num">' + r.time +
+          '</td><td><button type="button" data-gdel="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('') + '</tbody></table>';
     } else
-    box.innerHTML = '<table><thead><tr><th>이름</th><th>립수</th><th>지경 수</th><th>지경별 (아래부터)</th><th>시각</th><th></th></tr></thead><tbody>' +
-      log.map((r, i) => '<tr><td></td><td class="num">' + r.total + '</td><td class="num">' + ((r.branches || []).length || '–') +
-        '</td><td class="num">' + (r.branches || []).join(' ') + '</td><td class="num">' + r.time +
+    box.innerHTML = '<table><thead><tr><th>자원번호</th><th>반복</th><th>립수</th><th>지경 수</th><th>지경별 (아래부터)</th><th>메모</th><th>시각</th><th></th></tr></thead><tbody>' +
+      log.map((r, i) => '<tr><td></td><td class="num">' + (r.rep || '') + '</td><td class="num">' + r.total + '</td><td class="num">' + ((r.branches || []).length || '–') +
+        '</td><td class="num">' + (r.branches || []).join(' ') + '</td><td></td><td class="num">' + r.time +
         '</td><td><button type="button" data-gdel="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('') +
       '</tbody></table>';
-    box.querySelectorAll('tbody tr').forEach((tr, i) => { tr.children[0].textContent = log[i].label; });
+    box.querySelectorAll('tbody tr').forEach((tr, i) => { tr.children[0].textContent = log[i].acc || ''; tr.children[gmode === 'loose' ? 5 : 5].textContent = log[i].label || ''; });
     box.querySelectorAll('[data-gdel]').forEach(b => b.addEventListener('click', () => { log.splice(+b.dataset.gdel, 1); saveLog(); drawLog(); }));
   }
 
   $('gsave').addEventListener('click', () => {
     if (!photo || !prep) { msg('저장할 값이 없어요. 먼저 이삭 사진을 고르세요.'); return; }
-    const c = counts(), d = new Date(), A = assign(), per = branchTable(A);
-    log.unshift({ label: $('glabel').value.trim() || ((gmode === 'loose' ? '종자 ' : '이삭 ') + (log.length + 1)), total: c.total, auto: c.auto, add: c.add, off: c.off,
+    const c = counts(), d = new Date(), A = assign(), per = branchTable(A), id = ids.get();
+    log.unshift({ acc: id.acc, rep: id.rep, date: stamp(d),  label: $('glabel').value.trim(), total: c.total, auto: c.auto, add: c.add, off: c.off,
       sens: +$('gsens').value, bmode: gmode === 'loose' ? 'loose' : bmode, branches: per.slice(1), unassigned: per[0],
       time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) });
-    msg(saveLog() ? '저장했어요. 기록은 이 기기에만 남아요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    msg(saveLog() ? '저장했어요 (' + (id.acc || '자원번호 없음') + ' 반복 ' + id.rep + '). 기록은 이 기기에만 남아요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    ids.advance();
     $('glabel').value = '';
     drawLog();
   });
@@ -1599,10 +1902,11 @@ function makeCounter(pre, fixedMode) {
     if (!log.length) { msg('복사할 기록이 없어요.'); return; }
     const q = s => '"' + String(s).replace(/"/g, '""') + '"';
     const csv = gmode === 'loose'
-      ? ['이름,종자수,자동,더함,뺌,시각'].concat(log.map(r => [q(r.label), r.total, r.auto, r.add, r.off, r.time].join(','))).join('\n')
-      : ['이름,립수,자동,더함,뺌,나누기정도,방식,1차지경수,지경별립수(아래부터),지경미배정,시각'].concat(log.map(r =>
-      [q(r.label), r.total, r.auto, r.add, r.off, r.sens, r.bmode === 'loose' ? '흩은낟알' : (r.bmode === 'manual' ? '이삭-지경직접' : '이삭-지경자동'), (r.branches || []).length,
-       q((r.branches || []).join('|')), r.unassigned || 0, r.time].join(','))).join('\n');
+      ? ['자원번호,반복,종자수,자동,더함,뺌,메모,날짜시각'].concat(log.map(r =>
+          [q(r.acc || ''), r.rep || '', r.total, r.auto, r.add, r.off, q(r.label), r.date || r.time].join(','))).join('\n')
+      : ['자원번호,반복,립수,자동,더함,뺌,나누기정도,방식,1차지경수,지경별립수(아래부터),지경미배정,메모,날짜시각'].concat(log.map(r =>
+      [q(r.acc || ''), r.rep || '', r.total, r.auto, r.add, r.off, r.sens, r.bmode === 'loose' ? '흩은낟알' : (r.bmode === 'manual' ? '이삭-지경직접' : '이삭-지경자동'), (r.branches || []).length,
+       q((r.branches || []).join('|')), r.unassigned || 0, q(r.label), r.date || r.time].join(','))).join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText)
       navigator.clipboard.writeText(csv).then(() => msg('CSV를 복사했어요. 엑셀이나 메모에 붙여넣기 하세요.'), () => msg('복사가 막혀 있어요. 기록 표를 길게 눌러 직접 복사해 주세요.'));
     else msg('복사가 막혀 있어요. 기록 표를 길게 눌러 직접 복사해 주세요.');
@@ -1616,11 +1920,12 @@ makeCounter('s', 'loose');
 (function () {
   const ledes = {
     leaf: '벼 잎을 찍어 올리면 잎 부분의 평균 색과 짙은 초록 정도(DGCI)를 계산해요. 같은 조명에서 찍은 사진끼리 비교하는 용도예요.',
-    grain: '파란·검은 바탕에 펼쳐 찍은 이삭 사진에서 립수와 1차 지경별 립수를 세요. 이삭 특성 조사 항목은 계속 추가될 예정이에요.',
+    grain: '이삭 하나씩 조사해요. 립수·1차 지경별 립수와 한 립의 립장·장폭비를 재요. 이삭 조사 항목은 계속 추가될 예정이에요.',
+    angle: '사진 위에 점 3개를 찍어 잎 각도 같은 각을 재요.',
     seed: '한 겹으로 펼친 종자 사진에서 종자를 하나씩 찾아 개수를 세고, 탭으로 고칠 수 있어요.'
   };
   function show(which) {
-    ['leaf', 'grain', 'seed'].forEach(k => {
+    ['leaf', 'grain', 'seed', 'angle'].forEach(k => {
       document.getElementById('tab-' + k).hidden = k !== which;
       document.getElementById('t-' + k).setAttribute('aria-selected', String(k === which));
     });
@@ -1630,9 +1935,332 @@ makeCounter('s', 'loose');
   document.getElementById('t-leaf').addEventListener('click', () => show('leaf'));
   document.getElementById('t-grain').addEventListener('click', () => show('grain'));
   document.getElementById('t-seed').addEventListener('click', () => show('seed'));
+  document.getElementById('t-angle').addEventListener('click', () => show('angle'));
   let t = 'leaf'; try { t = localStorage.getItem('rice-app-tab') || 'leaf'; } catch (e) {}
-  show(['grain', 'seed'].includes(t) ? t : 'leaf');
+  show(['grain', 'seed', 'angle'].includes(t) ? t : 'leaf');
 })();
+
+// ---- shared photo viewer with zoom, used by the single-grain and angle tools -------------
+function makeViewer(viewId, stageId, zoomAttr, maxSide) {
+  const view = document.getElementById(viewId), ctx = view.getContext('2d', { willReadFrequently: true });
+  const st = { view, ctx, img: null, data: null, W: 0, H: 0 };
+  document.querySelectorAll('[' + zoomAttr + ']').forEach(b => b.addEventListener('click', () => {
+    const stage = document.getElementById(stageId);
+    const cx = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth, cy = (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight;
+    view.style.width = (+b.getAttribute(zoomAttr) * 100) + '%';
+    stage.scrollLeft = cx * stage.scrollWidth - stage.clientWidth / 2; stage.scrollTop = cy * stage.scrollHeight - stage.clientHeight / 2;
+    document.querySelectorAll('[' + zoomAttr + ']').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    if (st.redraw) st.redraw();
+  }));
+  st.load = (file, done, fail) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+      st.W = view.width = Math.round(im.naturalWidth * s); st.H = view.height = Math.round(im.naturalHeight * s);
+      ctx.drawImage(im, 0, 0, st.W, st.H); st.data = ctx.getImageData(0, 0, st.W, st.H); st.img = im;
+      URL.revokeObjectURL(url); done();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); fail(); };
+    im.src = url;
+  };
+  st.point = ev => { const r = view.getBoundingClientRect(); return { x: (ev.clientX - r.left) * view.width / r.width, y: (ev.clientY - r.top) * view.height / r.height }; };
+  // about 3 screen pixels, whatever the photo size and zoom
+  st.unit = () => { const w = view.getBoundingClientRect().width || view.width; return Math.max(1.5, 3 * view.width / w); };
+  return st;
+}
+
+// a small log (list of records) with delete-one, clear-all and CSV copy
+function makeLog(key, boxId, msgId, clearId, copyId, columns, emptyText) {
+  let log; try { log = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { log = []; }
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(log)); return true; } catch (e) { return false; } };
+  const msg = t => { document.getElementById(msgId).textContent = t; };
+  const draw = () => {
+    const box = document.getElementById(boxId);
+    if (!log.length) { box.innerHTML = '<p class="empty">' + emptyText + '</p>'; return; }
+    const head = '<tr>' + columns.map(c => '<th>' + c.h + '</th>').join('') + '<th></th></tr>';
+    box.innerHTML = '<table><thead>' + head + '</thead><tbody>' + log.map((r, i) => '<tr>' + columns.map(() => '<td></td>').join('') +
+      '<td><button type="button" data-del="' + i + '" aria-label="이 기록 지우기">지우기</button></td></tr>').join('') + '</tbody></table>';
+    box.querySelectorAll('tbody tr').forEach((tr, i) => columns.forEach((c, j) => { tr.children[j].textContent = c.show(log[i]); if (c.num) tr.children[j].className = 'num'; }));
+    box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { log.splice(+b.dataset.del, 1); save(); draw(); }));
+  };
+  document.getElementById(clearId).addEventListener('click', ev => {
+    const b = ev.currentTarget;
+    if (b.dataset.armed) { log.length = 0; save(); draw(); b.textContent = '기록 모두 지우기'; delete b.dataset.armed; msg('기록을 모두 지웠어요.'); }
+    else { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 모두 지워져요'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '기록 모두 지우기'; } }, 4000); }
+  });
+  document.getElementById(copyId).addEventListener('click', () => {
+    if (!log.length) { msg('복사할 기록이 없어요.'); return; }
+    const csv = [columns.map(c => c.csvh || c.h).join(',')].concat(log.map(r => columns.map(c => c.csv ? c.csv(r) : csvq(c.show(r))).join(','))).join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(csv).then(() => msg('CSV를 복사했어요. 엑셀이나 메모에 붙여넣기 하세요.'), () => msg('복사가 막혀 있어요. 기록 표를 길게 눌러 직접 복사해 주세요.'));
+    else msg('복사가 막혀 있어요. 기록 표를 길게 눌러 직접 복사해 주세요.');
+  });
+  draw();
+  return { add: r => { log.unshift(r); const ok = save(); draw(); return ok; }, msg };
+}
+
+// ---- 개별 이삭: sub-mode switch (립수·지경 / 립형 한 립) ------------------------------------
+(function () {
+  const btns = document.querySelectorAll('[data-pmode]');
+  const show = m => {
+    document.getElementById('gcountpane').hidden = m !== 'count';
+    document.getElementById('hpane').hidden = m !== 'shape';
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === m)));
+    try { localStorage.setItem('rice-app-pmode', m); } catch (e) {}
+  };
+  btns.forEach(b => b.addEventListener('click', () => show(b.dataset.pmode)));
+  let m = 'count'; try { m = localStorage.getItem('rice-app-pmode') || 'count'; } catch (e) {}
+  show(m === 'shape' ? 'shape' : 'count');
+})();
+
+// ---- 립형 (한 립): 1 cm on a ruler, then tap the grain -------------------------------------
+(function () {
+  const $ = id => document.getElementById(id);
+  const V = makeViewer('hview', 'hstage', 'data-hzoom', 2000);
+  V.redraw = () => draw();
+  let step = 'none', scalePts = [], pxPerCm = null, grain = null, mask = null;
+  const ids = setupIds($('hacc'), $('hrep'), 'rice-ids-shape');
+  const fmt = v => v.toFixed(2);
+  const log = makeLog('rice-shape-log', 'hlog', 'hlogmsg', 'hclearlog', 'hcopy', [
+    { h: '자원번호', show: r => r.acc || '' },
+    { h: '반복', show: r => String(r.rep || ''), num: true, csv: r => r.rep || '' },
+    { h: '립장 mm', csvh: '립장mm', show: r => fmt(r.len), num: true, csv: r => r.len.toFixed(3) },
+    { h: '립폭 mm', csvh: '립폭mm', show: r => fmt(r.wid), num: true, csv: r => r.wid.toFixed(3) },
+    { h: '장폭비', show: r => fmt(r.ratio), num: true, csv: r => r.ratio.toFixed(3) },
+    { h: '메모', show: r => r.label || '' },
+    { h: '시각', csvh: '날짜시각', show: r => r.time, csv: r => r.date },
+    { h: '1cm 픽셀', csvh: '1cm픽셀', show: r => r.pxPerCm.toFixed(1), num: true, csv: r => r.pxPerCm.toFixed(1) }
+  ], '저장한 립형이 여기에 쌓여요.');
+
+  function stepText() {
+    $('hstep').textContent = step === 'scale1' ? '① 자에서 눈금 하나(예: 1 cm)를 탭하세요. 확대하면 더 정확해요.'
+      : step === 'scale2' ? '② 1 cm 떨어진 다음 눈금(예: 2 cm)을 탭하세요.'
+      : step === 'grain' ? '③ 잴 낟알을 탭하세요. 다른 낟알을 탭하면 그 낟알로 바뀌어요.'
+      : '사진을 고르면 순서를 안내할게요.';
+  }
+  function draw() {
+    if (!V.data) return;
+    V.ctx.putImageData(V.data, 0, 0);
+    const u = V.unit();
+    if (grain) {
+      const o = V.ctx.getImageData(0, 0, V.W, V.H), d = o.data;
+      for (const i of grain.pix) { d[i * 4] = d[i * 4] * 0.5; d[i * 4 + 1] = d[i * 4 + 1] * 0.5 + 115; d[i * 4 + 2] = d[i * 4 + 2] * 0.5 + 127; }
+      V.ctx.putImageData(o, 0, 0);
+      V.ctx.lineWidth = Math.max(2, u * 0.6);
+      V.ctx.strokeStyle = '#ff2d55';
+      V.ctx.beginPath(); V.ctx.moveTo(grain.a1.x, grain.a1.y); V.ctx.lineTo(grain.a2.x, grain.a2.y); V.ctx.stroke();
+      V.ctx.strokeStyle = '#ffd400';
+      V.ctx.beginPath(); V.ctx.moveTo(grain.b1.x, grain.b1.y); V.ctx.lineTo(grain.b2.x, grain.b2.y); V.ctx.stroke();
+    }
+    if (scalePts.length) {
+      V.ctx.strokeStyle = '#ffd400'; V.ctx.fillStyle = '#ffd400'; V.ctx.lineWidth = Math.max(2, u * 0.5);
+      V.ctx.beginPath(); scalePts.forEach((p, i) => i ? V.ctx.lineTo(p.x, p.y) : V.ctx.moveTo(p.x, p.y)); V.ctx.stroke();
+      for (const p of scalePts) { V.ctx.beginPath(); V.ctx.arc(p.x, p.y, u, 0, Math.PI * 2); V.ctx.fill(); }
+    }
+  }
+  function show() {
+    const mm = pxPerCm ? 10 / pxPerCm : 0;
+    $('hscale').textContent = pxPerCm ? pxPerCm.toFixed(1) + ' 픽셀' : '–';
+    $('hlen').textContent = grain && pxPerCm ? fmt(grain.L * mm) : '–';
+    $('hwid').textContent = grain && pxPerCm ? fmt(grain.Wd * mm) : '–';
+    $('hratio').textContent = grain ? fmt(grain.L / grain.Wd) : '–';
+    stepText();
+  }
+  function warn(t) { $('hwarn').hidden = !t; $('hwarn').textContent = t || ''; }
+
+  // grain mask: pixels whose R-B differs from the backdrop (Otsu split), cleaned
+  function buildMask() {
+    const { W, H, data } = V, N = W * H, d = new Float32Array(N);
+    for (let i = 0; i < N; i++) d[i] = data.data[i * 4] - data.data[i * 4 + 2];
+    const hist = new Float64Array(512); for (let i = 0; i < N; i++) hist[Math.max(0, Math.min(511, Math.round(d[i]) + 256))]++;
+    let sum = 0; for (let v = 0; v < 512; v++) sum += v * hist[v];
+    let wB = 0, sB = 0, best = -1, t = 256;
+    for (let v = 0; v < 512; v++) { wB += hist[v]; if (!wB) continue; const wF = N - wB; if (!wF) break;
+      sB += v * hist[v]; const bv = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (bv > best) { best = bv; t = v; } }
+    let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = d[i] > t - 256 ? 1 : 0;
+    m = open3(m, W, H); fillSmallHoles(m, W, H, Math.round(N / 2000));
+    return m;
+  }
+  function pickGrain(p) {
+    const { W, H } = V; if (!mask) mask = buildMask();
+    let x0 = Math.round(p.x), y0 = Math.round(p.y), seed = -1;
+    const R = Math.round(V.unit() * 4);
+    let bd = 1e9;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H || !mask[y * W + x]) continue; const dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; seed = y * W + x; } }
+    if (seed < 0) { warn('탭한 곳에서 낟알을 찾지 못했어요. 낟알 한가운데를 탭해 보세요.'); return; }
+    const pix = [], seen = new Uint8Array(W * H), q = [seed]; seen[seed] = 1; let edge = false;
+    while (q.length) { const i = q.pop(), x = i % W, y = (i / W) | 0; pix.push(i);
+      if (x <= 1 || y <= 1 || x >= W - 2 || y >= H - 2) edge = true;
+      for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * H && Math.abs(j % W - x) <= 1 && mask[j] && !seen[j]) { seen[j] = 1; q.push(j); } }
+    let mx = 0, my = 0; for (const i of pix) { mx += i % W; my += (i / W) | 0; } mx /= pix.length; my /= pix.length;
+    let cxx = 0, cyy = 0, cxy = 0; for (const i of pix) { const dx = i % W - mx, dy = ((i / W) | 0) - my; cxx += dx * dx; cyy += dy * dy; cxy += dx * dy; }
+    const a = 0.5 * Math.atan2(2 * cxy, cxx - cyy), ux = Math.cos(a), uy = Math.sin(a);
+    let l1 = 1e9, h1 = -1e9, l2 = 1e9, h2 = -1e9;
+    for (const i of pix) { const dx = i % W - mx, dy = ((i / W) | 0) - my, p1 = dx * ux + dy * uy, p2 = -dx * uy + dy * ux;
+      if (p1 < l1) l1 = p1; if (p1 > h1) h1 = p1; if (p2 < l2) l2 = p2; if (p2 > h2) h2 = p2; }
+    const L = h1 - l1 + 1, Wd = h2 - l2 + 1, c1 = (l1 + h1) / 2, c2 = (l2 + h2) / 2;
+    const cx = mx + ux * c1 - uy * c2, cy = my + uy * c1 + ux * c2;
+    grain = { pix, L, Wd, a1: { x: cx + ux * L / 2, y: cy + uy * L / 2 }, a2: { x: cx - ux * L / 2, y: cy - uy * L / 2 },
+      b1: { x: cx - uy * Wd / 2, y: cy + ux * Wd / 2 }, b2: { x: cx + uy * Wd / 2, y: cy - ux * Wd / 2 } };
+    const fill = pix.length / (Math.PI / 4 * L * Wd);
+    warn(edge ? '선택한 영역이 사진 가장자리에 닿아 있어요. 낟알 전체가 사진 안에 들어오게 찍어 주세요.'
+      : pix.length > W * H * 0.05 ? '선택한 영역이 너무 커요. 낟알이 자나 다른 물체와 닿아 있는지 확인해 주세요.'
+      : (fill < 0.7 || fill > 1.3) ? '낟알 모양이 매끈하게 잡히지 않았어요. 다른 물체와 닿아 있거나 그림자가 섞였을 수 있어요(분홍 선=립장, 노란 선=립폭).'
+      : '');
+  }
+  function onPhoto(ev) {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    V.load(f, () => {
+      scalePts = []; pxPerCm = null; grain = null; mask = null; step = 'scale1'; warn('');
+      $('hstatus').textContent = '자에서 1cm를 지정한 뒤 낟알을 탭하세요.';
+      if (!$('hlabel').value) $('hlabel').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40);
+      draw(); show();
+    }, () => { $('hstatus').textContent = '이 사진 형식을 열 수 없어요. JPG나 PNG로 다시 골라 주세요.'; });
+  }
+  $('hphoto').addEventListener('change', onPhoto);
+  $('hgallery').addEventListener('change', onPhoto);
+  $('hrescale').addEventListener('click', () => { if (!V.data) return; scalePts = []; pxPerCm = null; step = 'scale1'; draw(); show(); });
+  V.view.addEventListener('click', ev => {
+    if (!V.data) return;
+    const p = V.point(ev);
+    if (step === 'scale1') { scalePts = [p]; step = 'scale2'; }
+    else if (step === 'scale2') {
+      const d = Math.hypot(p.x - scalePts[0].x, p.y - scalePts[0].y);
+      if (d < 5) return;
+      scalePts.push(p); pxPerCm = d; step = 'grain';
+    } else { pickGrain(p); }
+    draw(); show();
+  });
+  $('hsave').addEventListener('click', () => {
+    if (!grain || !pxPerCm) { log.msg('먼저 1cm를 지정하고 낟알을 탭하세요.'); return; }
+    const mm = 10 / pxPerCm, id = ids.get(), d = new Date();
+    const ok = log.add({ acc: id.acc, rep: id.rep, len: grain.L * mm, wid: grain.Wd * mm, ratio: grain.L / grain.Wd, pxPerCm,
+      label: $('hlabel').value.trim(), date: stamp(d), time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) });
+    log.msg(ok ? '저장했어요 (' + (id.acc || '자원번호 없음') + ' 반복 ' + id.rep + ').' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    ids.advance(); $('hlabel').value = '';
+  });
+  show();
+})();
+
+// ---- 각도: three taps ------------------------------------------------------------------------
+(function () {
+  const $ = id => document.getElementById(id);
+  const V = makeViewer('aview', 'astage', 'data-azoom', 1800);
+  V.redraw = () => draw();
+  let pts = [];
+  const ids = setupIds($('aacc'), $('arep'), 'rice-ids-angle');
+  const log = makeLog('rice-angle-log', 'alog', 'alogmsg', 'aclearlog', 'acopy', [
+    { h: '자원번호', show: r => r.acc || '' },
+    { h: '반복', show: r => String(r.rep || ''), num: true, csv: r => r.rep || '' },
+    { h: '각도 °', csvh: '각도deg', show: r => r.angle.toFixed(1), num: true, csv: r => r.angle.toFixed(2) },
+    { h: '메모', show: r => r.label || '' },
+    { h: '시각', csvh: '날짜시각', show: r => r.time, csv: r => r.date }
+  ], '저장한 각도가 여기에 쌓여요.');
+  const angle = () => {
+    if (pts.length < 3) return null;
+    const [A, B, C] = pts, a1 = Math.atan2(A.y - B.y, A.x - B.x), a2 = Math.atan2(C.y - B.y, C.x - B.x);
+    let d = Math.abs(a1 - a2) * 180 / Math.PI; if (d > 180) d = 360 - d; return d;
+  };
+  function draw() {
+    if (!V.data) return;
+    const c = V.ctx, u = V.unit();
+    c.putImageData(V.data, 0, 0);
+    if (pts.length >= 2) {
+      c.lineWidth = Math.max(2, u * 0.7); c.strokeStyle = '#ffffff';
+      c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+      c.lineWidth = Math.max(1, u * 0.35); c.strokeStyle = '#e8322b';
+      c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+    }
+    if (pts.length === 3) {
+      const [A, B, C] = pts, a1 = Math.atan2(A.y - B.y, A.x - B.x), a2 = Math.atan2(C.y - B.y, C.x - B.x);
+      let s = a1, e = a2, dd = e - s; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
+      const r = Math.min(Math.hypot(A.x - B.x, A.y - B.y), Math.hypot(C.x - B.x, C.y - B.y)) * 0.35;
+      c.strokeStyle = '#ffd400'; c.lineWidth = Math.max(2, u * 0.5);
+      c.beginPath(); c.arc(B.x, B.y, r, s, s + dd, dd < 0); c.stroke();
+      const mid = s + dd / 2;
+      c.font = 'bold ' + Math.round(u * 6) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const tx = B.x + Math.cos(mid) * (r + u * 7), ty = B.y + Math.sin(mid) * (r + u * 7);
+      c.lineWidth = u * 1.2; c.strokeStyle = '#000000'; c.strokeText(angle().toFixed(1) + '°', tx, ty);
+      c.fillStyle = '#ffd400'; c.fillText(angle().toFixed(1) + '°', tx, ty);
+    }
+    pts.forEach((p, i) => {
+      c.fillStyle = i === 1 ? '#ffd400' : '#e8322b'; c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1.5, u * 0.35);
+      c.beginPath(); c.arc(p.x, p.y, u * 1.4, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.font = 'bold ' + Math.round(u * 4) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#000000'; c.fillText(String(i + 1), p.x, p.y);
+    });
+  }
+  function show() {
+    const a = angle();
+    $('aval').textContent = a == null ? '–' : a.toFixed(1) + '°';
+    $('aundo').disabled = !pts.length; $('areset').disabled = !pts.length;
+    $('astep').textContent = !V.data ? '① 줄기 위 한 점 → ② 꺾이는 곳(꼭짓점) → ③ 잎 위 한 점 순서로 탭하세요.'
+      : pts.length === 0 ? '① 줄기 위 한 점을 탭하세요.' : pts.length === 1 ? '② 꺾이는 곳(꼭짓점)을 탭하세요.' : pts.length === 2 ? '③ 잎 위 한 점을 탭하세요.'
+      : '다 찍었어요. 점을 고치려면 그 근처를 탭하면 가장 가까운 점이 옮겨져요.';
+  }
+  function onPhoto(ev) {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    V.load(f, () => { pts = []; $('astatus').textContent = '점 3개를 차례로 탭하세요.'; if (!$('alabel').value) $('alabel').value = f.name.replace(/\.[^.]+$/, '').slice(0, 40); draw(); show(); },
+      () => { $('astatus').textContent = '이 사진 형식을 열 수 없어요. JPG나 PNG로 다시 골라 주세요.'; });
+  }
+  $('aphoto').addEventListener('change', onPhoto);
+  $('agallery').addEventListener('change', onPhoto);
+  V.view.addEventListener('click', ev => {
+    if (!V.data) return;
+    const p = V.point(ev);
+    if (pts.length < 3) pts.push(p);
+    else { let bi = 0, bd = 1e18; pts.forEach((q, i) => { const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (d < bd) { bd = d; bi = i; } }); pts[bi] = p; }
+    draw(); show();
+  });
+  $('aundo').addEventListener('click', () => { pts.pop(); draw(); show(); });
+  $('areset').addEventListener('click', () => { pts = []; draw(); show(); });
+  $('asave').addEventListener('click', () => {
+    const a = angle(); if (a == null) { log.msg('점 3개를 먼저 찍으세요.'); return; }
+    const id = ids.get(), d = new Date();
+    const ok = log.add({ acc: id.acc, rep: id.rep, angle: a, pts: pts.map(p => [Math.round(p.x), Math.round(p.y)]),
+      label: $('alabel').value.trim(), date: stamp(d), time: d.toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5) });
+    log.msg(ok ? '저장했어요 (' + (id.acc || '자원번호 없음') + ' 반복 ' + id.rep + ', ' + a.toFixed(1) + '°). 같은 사진에서 다음 잎을 재려면 점을 다시 찍으세요.' : '저장이 막혀 있어 앱을 닫으면 기록이 사라져요.');
+    ids.advance(); pts = []; draw(); show();
+  });
+  show();
+})();
+
+// ---- backup / restore ------------------------------------------------------------------------
+(function () {
+  const $ = id => document.getElementById(id);
+  const LOGS = ['rice-leaf-color-log', 'rice-grain-count-log', 'rice-seed-count-log', 'rice-shape-log', 'rice-angle-log'];
+  const OTHER = ['rice-leaf-color-base'];
+  const msg = t => { $('bkmsg').textContent = t; };
+  $('bksave').addEventListener('click', () => {
+    const data = {}; let n = 0;
+    for (const k of LOGS.concat(OTHER)) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v != null) { data[k] = v; if (Array.isArray(v)) n += v.length; } } catch (e) {} }
+    const d = new Date(), body = JSON.stringify({ app: 'PGBL phenotyping', version: 1, exported: stamp(d), data }, null, 1);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+    a.download = 'PGBL_백업_' + stamp(d).replace(/[-: ]/g, '').slice(0, 12) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    msg('기록 ' + n + '개를 백업 파일로 저장했어요. 파일을 안전한 곳(PC, 드라이브 등)에 옮겨 두세요.');
+  });
+  $('bkload').addEventListener('change', async ev => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    let obj; try { obj = JSON.parse(await f.text()); } catch (e) { msg('백업 파일을 읽을 수 없어요.'); return; }
+    if (!obj || obj.app !== 'PGBL phenotyping' || typeof obj.data !== 'object') { msg('이 앱에서 만든 백업 파일이 아니에요.'); return; }
+    let added = 0;
+    for (const k of LOGS) {
+      const inc = obj.data[k]; if (!Array.isArray(inc)) continue;
+      let cur; try { cur = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { cur = []; }
+      const seen = new Set(cur.map(r => JSON.stringify(r)));
+      for (const r of inc) { const s = JSON.stringify(r); if (!seen.has(s)) { cur.push(r); seen.add(s); added++; } }
+      cur.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      try { localStorage.setItem(k, JSON.stringify(cur)); } catch (e) { msg('저장 공간이 부족해서 불러오지 못했어요.'); return; }
+    }
+    for (const k of OTHER) if (obj.data[k] != null && !localStorage.getItem(k)) { try { localStorage.setItem(k, JSON.stringify(obj.data[k])); } catch (e) {} }
+    msg('기록 ' + added + '개를 합쳤어요. 화면을 새로 고칠게요.');
+    setTimeout(() => location.reload(), 1200);
+  });
+})();
+
 </script>
 <script>
 if ('serviceWorker' in navigator) {
